@@ -154,6 +154,9 @@
   function stopSession(){
     state.started=false;
     state.active=false;
+    // Não reutilizar dados de outra sessão/conta.
+    state.lastPayload=null;
+    state.lastSyncAt=0;
 
     if(state.heartbeat){
       clearInterval(state.heartbeat);

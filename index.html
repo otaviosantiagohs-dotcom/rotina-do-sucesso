@@ -3,7 +3,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8"/><meta name="theme-color" content="#050608"/><meta name="color-scheme" content="dark light"/><meta content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1" name="viewport"/>
-<title>Rotina de Sucesso — V10.1 Final</title>
+<title>Rotina de Sucesso — V10.4 Final</title>
 <script>/* V9 — tema aplicado antes da pintura (evita piscar) */(function(){var t='dark';try{var s=localStorage.getItem('rds-theme');if(s==='light'||s==='dark')t=s}catch(e){}document.documentElement.setAttribute('data-theme',t);var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',t==='light'?'#f2f0ec':'#050608')})();</script>
 <style>
 :root{--bg:#0b0e12;--panel:#12171d;--panel2:#171d24;--line:#27303a;--text:#f5f7fa;--muted:#8d98a5;--red:#e43b32;--green:#61d394;--amber:#e9b45d}
@@ -562,6 +562,11 @@ tbody tr:hover{background:var(--accent-soft)}
 }
 @media(prefers-reduced-motion:reduce){.theme-btn.spin .rays{animation:none}}
 
+
+/* V10.4 — aviso discreto de dados não sincronizados (não altera o painel). */
+.rds-sync-alert{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:10px 0 14px;padding:10px 14px;border:1px solid var(--stroke, #343a44);border-radius:10px;font-size:13px;line-height:1.5}
+.rds-sync-alert.rds-sync-error{border-color:var(--red, #cf5252);background:rgba(180,70,70,.07)}
+.rds-sync-alert .btn{white-space:nowrap}
 </style>
 
 <style id="v9-2-admin-features">
@@ -2092,6 +2097,10 @@ tbody tr:hover{background:var(--accent-soft)}
 </select>
 <input id="personalDate" type="date" aria-label="Data da minha dashboard"/>
 </div>
+<div class="rds-sync-alert hidden" id="rdsPersonalSyncNotice" role="status" aria-live="polite">
+  <span data-rds-sync-message></span>
+  <button class="btn ghost hidden" type="button" data-rds-sync-retry id="rdsPersonalRetry">Tentar novamente</button>
+</div>
 <section class="card pad hidden" id="personalGoalBox" style="margin-bottom:14px">
   <div class="section" style="margin:0">
     <div><h2>Minha meta do mês</h2><div class="sub" id="personalGoalMonthLabel">Ritmo mensal</div></div>
@@ -2169,6 +2178,11 @@ tbody tr:hover{background:var(--accent-soft)}
 <select id="mgrIndicator"><option value="all">Todos os indicadores</option><option value="salao">Abordagem no Salão</option><option value="online">Captação Online</option><option value="cotacoes">Cotações</option><option value="vendas">Vendas</option></select>
 <button class="btn" id="mgrApply">Aplicar filtros</button>
 </div>
+<div class="rds-sync-alert hidden" id="rdsDashboardSyncNotice" role="status" aria-live="polite">
+  <span data-rds-sync-message></span>
+  <button class="btn ghost hidden" type="button" data-rds-sync-retry id="rdsDashboardRetry">Tentar novamente</button>
+</div>
+
 <div class="sales-toggle-row sales-visibility-control">
   <span><b>Vendas registradas</b><br/>Mostrar ou ocultar as vendas do usuário/equipe no filtro atual.</span>
   <label aria-label="Mostrar ou ocultar vendas registradas" class="switch">
@@ -2254,7 +2268,7 @@ tbody tr:hover{background:var(--accent-soft)}
 </main>
 <main class="hidden" id="campaigns">
   <div class="campaigns-frame-shell">
-    <iframe id="campaignsFrame" data-src="modules/campanhas/index.html?v=10.1" title="Campanhas — Rotina de Sucesso"></iframe>
+    <iframe id="campaignsFrame" data-src="modules/campanhas/index.html?v=10.4" title="Campanhas — Rotina de Sucesso"></iframe>
   </div>
 </main>
 <main class="hidden" id="performance">
@@ -2277,6 +2291,11 @@ tbody tr:hover{background:var(--accent-soft)}
 <select id="pfPeriod"><option value="day">Dia selecionado</option><option value="month">Mês selecionado</option><option value="7">Últimos 7 dias até a data</option><option value="15">Últimos 15 dias até a data</option></select>
 <select id="pfIndicator"><option value="all">Todos os indicadores</option><option value="salao">Abordagem no Salão</option><option value="online">Captação Online</option><option value="cotacoes">Cotações</option><option value="vendas">Vendas</option></select>
 <button class="btn" id="pfApply">Aplicar filtros</button></div>
+<div class="rds-sync-alert hidden" id="rdsPerformanceSyncNotice" role="status" aria-live="polite">
+  <span data-rds-sync-message></span>
+  <button class="btn ghost hidden" type="button" data-rds-sync-retry id="rdsPerformanceRetry">Tentar novamente</button>
+</div>
+
 <div class="sales-toggle-row sales-visibility-control">
   <span><b>Vendas registradas</b><br/>Mostrar ou ocultar as vendas do usuário/unidade no filtro atual.</span>
   <label aria-label="Mostrar ou ocultar vendas registradas" class="switch">
@@ -2361,7 +2380,7 @@ tbody tr:hover{background:var(--accent-soft)}
 </div>
 
 <div class="hidden" id="liveDashboardContainer">
-  <iframe id="liveDashboardFrame" data-src="modules/dashboard-ao-vivo/index.html?v=10.1" title="Dashboard Ao Vivo — Rotina de Sucesso" allow="fullscreen" allowfullscreen></iframe>
+  <iframe id="liveDashboardFrame" data-src="modules/dashboard-ao-vivo/index.html?v=10.4" title="Dashboard Ao Vivo — Rotina de Sucesso" allow="fullscreen" allowfullscreen></iframe>
 </div>
 
 
@@ -3237,36 +3256,43 @@ function applyTodayRoutineToState(dbRow){
 }
 async function loadMyRoutinesFromSupabase(){
   if(!currentUser||!isOperationalRole(currentUser)||currentUser.source!=='supabase'||!currentUser.profileComplete)return;
+  const requestingUserId=currentUser.id;
+  setRoutineSyncNotice('personal','loading','Consultando seu histórico de atividades...');
+  try{
+    // Carrega os catálogos de nomes sem alterar a política de acesso do banco.
+    if(!ORG_COMPANIES_DB.length||!ORG_UNITS_DB.length||!ORG_PROFILES_DB.length){
+      try{await loadOrganizationFromSupabase()}catch(err){
+        console.warn('Histórico individual: catálogos indisponíveis.',err);
+      }
+    }
 
-  // Carrega também os catálogos necessários para nomear o histórico.
-  if(!ORG_COMPANIES_DB.length||!ORG_UNITS_DB.length||!ORG_PROFILES_DB.length){
-    try{await loadOrganizationFromSupabase()}catch(_){}
+    const start=addDays(DEMO_TODAY,-90);
+    // Mesma paginação dos dashboards: não truncar históricos individuais.
+    let rows=await fetchAllDashboardRoutineRows(start,DEMO_TODAY,{
+      userId:currentUser.id
+    });
+    if(currentUser?.id!==requestingUserId)return;
+    let today=rows.find(r=>r.routine_date===DEMO_TODAY);
+
+    if(!today){
+      const {data:created,error:createError}=await supabaseClient.rpc('ensure_today_routine');
+      if(createError)throw createError;
+      today=created;
+      rows=[...rows.filter(r=>r.routine_date!==DEMO_TODAY),created];
+    }
+    if(currentUser?.id!==requestingUserId)return;
+
+    REAL_ROUTINE_ROWS=rows.map(mapDbRoutineRow);
+    applyTodayRoutineToState(today);
+    render();
+    setRoutineSyncNotice('personal','ok');
+  }catch(err){
+    if(currentUser?.id!==requestingUserId)return;
+    console.error('Falha ao carregar histórico individual:',err);
+    setRoutineSyncNotice('personal','error',
+      'Não foi possível confirmar seu histórico no banco. Os indicadores podem estar incompletos. Tente novamente.');
+    throw err;
   }
-
-  const start=addDays(DEMO_TODAY,-90);
-  const {data,error}=await supabaseClient
-    .from('daily_routines')
-    .select('id,user_id,unit_id,routine_date,floor_approaches,online_captures,quotations,sales,note,closed,closed_at,created_at,updated_at')
-    .eq('user_id',currentUser.id)
-    .gte('routine_date',start)
-    .lte('routine_date',DEMO_TODAY)
-    .order('routine_date',{ascending:true});
-
-  if(error)throw error;
-
-  let rows=data||[];
-  let today=rows.find(r=>r.routine_date===DEMO_TODAY);
-
-  if(!today){
-    const {data:created,error:createError}=await supabaseClient.rpc('ensure_today_routine');
-    if(createError)throw createError;
-    today=created;
-    rows=[...rows.filter(r=>r.routine_date!==DEMO_TODAY),created];
-  }
-
-  REAL_ROUTINE_ROWS=rows.map(mapDbRoutineRow);
-  applyTodayRoutineToState(today);
-  render();
 }
 function updateRealTodayFromState(){
   if(!currentUser)return;
@@ -4035,6 +4061,13 @@ function showLogin(){
   if(window.RDSPalette)window.RDSPalette.resetForLogin();
   currentUser=null;
   role=null;
+  REAL_ROUTINE_ROWS=[];
+  DASHBOARD_ROUTINE_ROWS=[];
+  liveStates.clear();
+  dashboardLastSuccessfulSync=0;
+  dashboardLastRefresh=0;
+  setRoutineSyncNotice('dashboard','ok');
+  setRoutineSyncNotice('personal','ok');
   campaignsReturnState=null;
   $('#campaignsGlobalBtn')?.classList.remove('active');
   $('#campaignsBackGlobalBtn')?.classList.add('hidden');
@@ -4760,39 +4793,104 @@ async function loadDashboardReferenceData(){
   ORG_PROFILES_DB=profilesRes.data||[];
 }
 
-async function loadDashboardRoutinesFromSupabase(){
-  if(!currentUser || currentUser.source!=='supabase' || !['gerente','performance'].includes(currentUser.role))return;
+// V10.4 — leitura completa de rotinas para todos os perfis.
+// Não retornar subconjuntos como se fossem resultados completos.
+// A ordem dupla (data, id) é estável, inclusive em dias com muitos agentes.
+async function fetchAllDashboardRoutineRows(startDate,endDate,{userId=null}={}){
+  const pageSize=500;
+  const maxRows=100000;
+  const rows=[];
+  const columns='id,user_id,unit_id,routine_date,floor_approaches,online_captures,quotations,sales,note,closed,closed_at,created_at,updated_at';
 
-  try{
-    await loadDashboardReferenceData();
-    rebuildDashboardMonthOptions();
-
-    const startMonth=recentMonths(4).at(-1);
-    const startDate=`${startMonth}-01`;
-
-    const {data,error}=await supabaseClient
+  for(let offset=0;offset<maxRows;offset+=pageSize){
+    let query=supabaseClient
       .from('daily_routines')
-      .select('id,user_id,unit_id,routine_date,floor_approaches,online_captures,quotations,sales,note,closed,closed_at,created_at,updated_at')
+      .select(columns)
       .gte('routine_date',startDate)
-      .lte('routine_date',DEMO_TODAY)
-      .order('routine_date',{ascending:true});
-
+      .lte('routine_date',endDate);
+    if(userId)query=query.eq('user_id',userId);
+    const {data,error}=await query
+      .order('routine_date',{ascending:true})
+      .order('id',{ascending:true})
+      .range(offset,offset+pageSize-1);
     if(error)throw error;
 
-    DASHBOARD_ROUTINE_ROWS=(data||[]).map(mapDbRoutineRow);
-
-    if(currentUser.role==='gerente'){
-      rebuildManagerAgentOptions();
-      renderManager();
-    }else{
-      rebuildPerformanceOptions();
-      renderPerformance();
-    }
-  }catch(err){
-    console.error('Erro ao carregar dashboard real:',err);
-    if(currentUser?.role==='gerente'&&$('#mgrUnitLabel'))$('#mgrUnitLabel').textContent='Falha ao atualizar dados do banco.';
-    if(currentUser?.role==='performance'&&$('#pfPeriodDelta'))$('#pfPeriodDelta').textContent='Erro';
+    const page=data||[];
+    rows.push(...page);
+    if(page.length<pageSize)return rows;
   }
+  throw new Error('Consulta de rotinas atingiu o limite de segurança sem concluir a leitura.');
+}
+
+// Um aviso de sincronização impede interpretar erro de consulta como produção zero.
+// Sucesso com zero linhas é diferente de falha ao consultar o banco.
+function setRoutineSyncNotice(target,status,message=''){
+  const ids=target==='personal'
+    ? ['rdsPersonalSyncNotice']
+    : ['rdsDashboardSyncNotice','rdsPerformanceSyncNotice'];
+  ids.forEach(id=>{
+    const el=document.getElementById(id);
+    if(!el)return;
+    el.classList.toggle('hidden',status==='ok');
+    el.classList.toggle('rds-sync-error',status==='error');
+    el.setAttribute('role',status==='error'?'alert':'status');
+    const text=el.querySelector('[data-rds-sync-message]');
+    if(text)text.textContent=message;
+    const retry=el.querySelector('[data-rds-sync-retry]');
+    if(retry)retry.classList.toggle('hidden',status!=='error');
+  });
+}
+['rdsDashboardRetry','rdsPerformanceRetry'].forEach(id=>{
+  document.getElementById(id)?.addEventListener('click',()=>loadDashboardRoutinesFromSupabase());
+});
+document.getElementById('rdsPersonalRetry')?.addEventListener('click',()=>{
+  loadMyRoutinesFromSupabase().catch(err=>console.error('Nova tentativa do histórico:',err));
+});
+
+let dashboardLoadPromise=null;
+let dashboardLastSuccessfulSync=0;
+async function loadDashboardRoutinesFromSupabase(){
+  if(!currentUser || currentUser.source!=='supabase' || !['gerente','performance'].includes(currentUser.role))return false;
+  if(dashboardLoadPromise)return dashboardLoadPromise;
+
+  dashboardLoadPromise=(async()=>{
+    const requestingUserId=currentUser.id;
+    const previouslyLoaded=dashboardLastSuccessfulSync>0;
+    setRoutineSyncNotice('dashboard','loading','Consultando os indicadores no Supabase...');
+    try{
+      await loadDashboardReferenceData();
+      rebuildDashboardMonthOptions();
+
+      const startMonth=recentMonths(4).at(-1);
+      const startDate=`${startMonth}-01`;
+      const data=await fetchAllDashboardRoutineRows(startDate,DEMO_TODAY);
+      if(currentUser?.id!==requestingUserId)return false;
+
+      // Só substitui o conjunto anterior depois de TODAS as páginas carregarem.
+      DASHBOARD_ROUTINE_ROWS=data.map(mapDbRoutineRow);
+      dashboardLastSuccessfulSync=Date.now();
+
+      if(currentUser.role==='gerente'){
+        rebuildManagerAgentOptions();
+        renderManager();
+      }else{
+        rebuildPerformanceOptions();
+        renderPerformance();
+      }
+      setRoutineSyncNotice('dashboard','ok');
+      console.info(`Rotina de Sucesso: ${data.length} rotinas carregadas integralmente (${startDate} a ${DEMO_TODAY}).`);
+      return true;
+    }catch(err){
+      console.error('Erro ao carregar dashboard real:',err);
+      const detail=previouslyLoaded
+        ?'Exibindo a última carga disponível, que pode estar desatualizada.'
+        :'Os valores exibidos ainda não foram confirmados no banco; zeros não significam ausência de produção.';
+      setRoutineSyncNotice('dashboard','error',`Não foi possível atualizar os indicadores. ${detail} Tente novamente.`);
+      return false;
+    }
+  })();
+  try{return await dashboardLoadPromise;}
+  finally{dashboardLoadPromise=null;}
 }
 
 function managerPreviousRows(){
@@ -7753,18 +7851,15 @@ window.RDSLiveDataProvider={
     const month=today.slice(0,7);
     const historyStart=addDays(today,-90);
 
-    const {data,error}=await supabaseClient
-      .from('daily_routines')
-      .select('id,user_id,unit_id,routine_date,floor_approaches,online_captures,quotations,sales,note,closed,closed_at,created_at,updated_at')
-      .gte('routine_date',historyStart)
-      .lte('routine_date',today)
-      .order('routine_date',{ascending:true});
-
-    let rawRows=data||[];
+    let rawRows=[];
     let usedCachedRows=false;
 
-    if(error){
-      // Única contingência permitida: cache REAL já carregado pelo Super Dashboard.
+    try{
+      rawRows=await fetchAllDashboardRoutineRows(historyStart,today);
+      // A mesma resposta real também abastece o Super Dashboard.
+      DASHBOARD_ROUTINE_ROWS=rawRows.map(mapDbRoutineRow);
+    }catch(error){
+      // Contingência: somente dados reais obtidos em uma sincronização anterior.
       const cachedReal=DASHBOARD_ROUTINE_ROWS
         .filter(r=>String(r.date||'')>=historyStart&&String(r.date||'')<=today)
         .map(r=>({
@@ -7781,12 +7876,10 @@ window.RDSLiveDataProvider={
       if(cachedReal.length){
         rawRows=cachedReal;
         usedCachedRows=true;
+        console.warn('Dashboard Ao Vivo: usando última carga real após erro na consulta.',error);
       }else{
         throw error;
       }
-    }else{
-      // A mesma resposta real também abastece o Super Dashboard.
-      DASHBOARD_ROUTINE_ROWS=rawRows.map(mapDbRoutineRow);
     }
 
     const companyById=new Map(ORG_COMPANIES_DB.map(c=>[c.id,c]));
@@ -8021,6 +8114,30 @@ window.RDSLiveDataProvider={
 };
 
 
+// V10.3 — mantém Super Dashboard e Dashboard do Capitão atualizadas
+// sem exigir sair/entrar, mesmo quando eventos Realtime não chegam.
+let dashboardRefreshInFlight=false;
+let dashboardLastRefresh=0;
+async function refreshVisibleRoutineDashboard(force=false){
+  if(!currentUser||currentUser.source!=='supabase'||!['performance','gerente'].includes(currentUser.role))return;
+  if(document.hidden||dashboardRefreshInFlight)return;
+  if(currentUser.role==='performance' && (performanceMode!=='dashboard'||$('#performanceDashboard').classList.contains('hidden')))return;
+  if(currentUser.role==='gerente' && $('#manager').classList.contains('hidden'))return;
+  if(!force&&Date.now()-dashboardLastRefresh<90000)return;
+  dashboardRefreshInFlight=true;
+  try{
+    const success=await loadDashboardRoutinesFromSupabase();
+    if(success)dashboardLastRefresh=Date.now();
+  }finally{
+    dashboardRefreshInFlight=false;
+  }
+}
+setInterval(()=>refreshVisibleRoutineDashboard(),120000);
+window.addEventListener('focus',()=>refreshVisibleRoutineDashboard());
+document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden)refreshVisibleRoutineDashboard();
+});
+
 renderCurrentBusinessDate();
 setInterval(checkBusinessDateRollover,60000);
 restoreSessionAfterRefresh();
@@ -8193,7 +8310,7 @@ document.addEventListener('click',function(e){
 },true);
 </script>
 
-<script src="modules/dashboard-ao-vivo/bridge.js?v=10.1"></script>
+<script src="modules/dashboard-ao-vivo/bridge.js?v=10.4"></script>
 <script id="rds-pwa-install">
 (()=>{
   let deferredInstallPrompt=null;
