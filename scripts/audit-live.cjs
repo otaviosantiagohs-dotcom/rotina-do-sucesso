@@ -2,7 +2,7 @@
 // Read only, aggregate diagnostic. No customer data, ticket ids or credentials are output.
 const {validatePeriod,scanTickets,readableFields,classificationReader}=require('../lib/commercial-pages.cjs');
 const {financialItems,asPayload,hasFinancialItems,mapTicket}=require('../lib/wintour-payload.cjs');
-const {normalize,hash}=require('../lib/finance-v13.cjs');
+const {normalizeSale,hash}=require('../lib/finance-v13.cjs');
 async function inspect(tx,from,to,capture){
  validatePeriod(from,to);
  const [count]=await tx`select count(id)::text as n from public.tickets where issue_date between ${from}::date and ${to}::date`;
@@ -22,7 +22,7 @@ async function inspect(tx,from,to,capture){
    if(p)source.detailsJson++;else if(classes.has(r.id))source.detailsProjection++;
    const mapped=mapTicket(r,p,classes.get(r.id));
    if(capture){capture.vendas.push(mapped);for(const x of c)capture.componentes.push({ticket_id:r.id,...x});}
-   const x=normalize({ticket_id:mapped.ticket_id,empresa_id:mapped.company_id,loja_id:mapped.branch_id,data_venda:mapped.issue_date,status:mapped.status_code,status_contabil:mapped.accounting_status,moeda:mapped.currency,emissor:mapped.issuer,promotor:mapped.promoter,fornecedor:mapped.supplier,componentes_json:c});
+   const x=normalizeSale(mapped,c);
    hashes.push([x.id,x.sourceHash]);const currency=mapped.currency||'(ausente)',status=mapped.status_code||'(ausente)';currencies[currency]=(currencies[currency]||0)+1;statuses[status]=(statuses[status]||0)+1;
    for(const k of ['taxa_du','taxa_cartao_du','comissao_ag','comissao_mp','over_ag','over_emissor','tarifa'])if(!c.some(i=>i.codigo===k))missing[k]=(missing[k]||0)+1;
    for(const i of x.issues)issues[i]=(issues[i]||0)+1;if(x.financial){valid++;base+=x.financial.base;meta+=x.financial.meta;}

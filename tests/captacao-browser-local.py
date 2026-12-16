@@ -1,7 +1,7 @@
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 import re,json
-s=Path('dist/index.html').read_text(); a=s.index("let liveAdminTab='overview'"); b=s.index('function commercialReadError(',a)
+s=Path('dist/index.html').read_text(); a=s.index("let commercialSettingsMode=false,liveAdminTab='overview'"); b=s.index('function commercialReadError(',a)
 # Isolated production rendering functions; mock only backend/host dependencies.
 js=s[a:b]; html='<main id="root"><section id="v13-live-admin"></section></main><script>const root=document.querySelector("#root"); const month="2026-12";const liveResults=new Map();const db={branches:{"c|u":"Guarulhos"}};const esc=x=>String(x??"").replace(/[&<>"\']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",\'"\':"&quot;","\'":"&#39;"}[c]));const money=x=>String(x/100);const metric=(a,b)=>`<span>${a}: ${b}</span>`;const dmoMonthName=x=>x;let calls=[];async function liveRequest(ym,b){calls.push(b);return {status:"saved"}};async function liveLoadMonths(){};function render(){renderLiveAdmin()};function renderAdjustmentTools(){};'+js+'</script>'
 result=dict(manager_role='Administrador',policy_writes_ready=True,fingerprint='test',policy_captors=[dict(agent='MARIAEDU',sale_unit='c|u',captor_unit='c|u',starts_on='2026-11-01',active=True,initial=True)],commercialBranches=[dict(unit='c|u',name='Guarulhos')],commercialAgents=[dict(company_id='c',branch_id='u',agent_name='EM')],ledger=[dict(id='t',number='1',date='2026-12-15',unit='c|u',unitLabel='Guarulhos',status='PR',supplier='CNT',issuer='EM',promoter='MARIAEDU',mode='Pendente',financial=dict(base=10000,meta=7000),parts=[],decisionRevision=0,approved=False)])

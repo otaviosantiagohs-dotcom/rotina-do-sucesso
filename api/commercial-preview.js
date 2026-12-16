@@ -36,7 +36,7 @@ module.exports=async(req,res)=>{
   if(b.fingerprint!==fingerprint)return res.status(409).json({status:'source_changed'});
   if(typeof b.reason!=='string'||!b.reason.trim()||b.reason.trim().length>4000)return res.status(400).json({status:'invalid_reason'});
   if(b.action==='sale-decision'){
-   const entry=data.ledger.find(x=>x.id===b.ticket_id);if(!entry)return res.status(404).json({status:'sale_not_found'});
+   const entry=data.ledger.find(x=>x.id===b.ticket_id);if(!entry)return res.status(404).json({status:'sale_not_found'});if(entry.date<'2026-06-01')return res.status(409).json({status:'historical_read_only'});
    // Preserve the two explicitly approved November exceptions.
    if(entry.date.startsWith('2026-11')&&['26526','26527'].includes(entry.number)&&entry.promoter==='LYARA'&&entry.issuer==='SAMYLLE'&&entry.unitLabel.toUpperCase()==='UNIVERSO - FORTALEZA')return res.status(409).json({status:'protected_exception'});
    let decision;try{decision=decisionFor(entry,b,data.commercialAgents,policy,data.commercialBranches.map(x=>({company_id:x.unit.split('|')[0],id:x.unit.split('|')[1],name:x.name})));}catch{return res.status(400).json({status:'invalid_sale_decision'});}
