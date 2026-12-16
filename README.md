@@ -1,3 +1,7 @@
+# V13 — integração direta do JSON Wintour
+
+Leia `docs/INTEGRACAO_JSON_16_12.md` para o estado atual e as evidências da revisão. Este é um candidato para Preview, NÃO homologado para Production. As notas antigas abaixo são histórico.
+
 # Portal Unificado do Agente — V13 | Recuperação do layout aprovado
 
 ESTADO: recuperação técnica, NÃO homologado para publicação. O build Production permanece bloqueado para proteger a operação oficial. Não substitua a main, não desfaça o rollback e não aplique migrações por tentativa e erro.
@@ -11,3 +15,5 @@ Evidência local: conciliação de 2.049 vendas do snapshot de novembro (1.962 e
 Bloqueios ainda abertos: acesso remoto ao ambiente Vercel (403/404 em consultas anteriores), ausência de conexão administrativa à Rotina e ao GitHub privado, instalação/validação real das RPCs de contatos, concessões e vínculos; API administrativa original ainda não recuperada (stub), painéis originais de Agente/Capitão ainda não ligados ao detalhamento de vendas, rateios personalizados persistentes ainda não concluídos, mapeamento de companhia aérea e motivo de viagem, homologação de calendário, campanhas e gamificação. Não há garantia de funcionamento integral nem autorização para publicar.
 
 Nenhum banco ou deployment foi alterado nesta revisão. Nenhuma credencial, lista de contatos, snapshot financeiro ou arquivo de validação com dados reais deve entrar no repositório. Os arquivos SQL incluídos são propostas de migração, não registro de execução. Não são necessárias novas coletas de novembro.
+
+Atualização imediata de madrugada: consulte `docs/CONTINUACAO_16_12.md` para as novas correções de detalhamento por perfil e motor de captação por vigência. A descrição anterior das pendências foi parcialmente superada, mas a integração da política financeira, administração e homologação real continuam em aberto.

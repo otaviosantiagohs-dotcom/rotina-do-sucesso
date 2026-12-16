@@ -19,3 +19,15 @@ test('latest revocation retains original and wins over old revisions',()=>{const
 test('missing automatic result cannot be overridden',()=>{a.equal(adjustmentOriginal({...row,premiacao_com_over_simulada:null}),null);a.equal(adjustmentOriginal({...row,meta:'abc'}),null);});
 test('validation rejects noninteger, negative target, empty, unexpected and oversized cents',()=>{for(const x of [{},{metaProporcional:-1},{atingimento:1.1},{premiacao:Infinity},{premiacao:'100'},{bonus:1},{premiacao:9007199254740992},[]])a.equal(validateChanges(x),false);a.equal(validateChanges(null),true);a.equal(validateChanges({atingimento:-10,premiacao:100}),true);});
 test('RPC forwards session not service role, refuses non Supabase origin',async()=>{const env={ROTINA_SUPABASE_URL:'https://example.supabase.co',ROTINA_SUPABASE_PUBLISHABLE_KEY:'public'};const response=await rpc(env,'session','v13_resultados_escopo',{},async(url,opts)=>{a.equal(url,'https://example.supabase.co/rest/v1/rpc/v13_resultados_escopo');a.equal(opts.headers.Authorization,'Bearer session');a.equal(opts.redirect,'error');return {ok:true,json:async()=>[]}});a.deepEqual(response,[]);await a.rejects(rpc({...env,ROTINA_SUPABASE_URL:'https://evil.example'},'session','x',{},async()=>{throw Error('should not call')}),/config/);});
+const {scopedLedger}=require('../lib/commercial-access.cjs');
+test('detailed ledger scopes each allocation and excludes unrelated sales',()=>{
+ const sale={id:'sale',number:'123',unit,issuer:'A',promoter:'B',financial:{base:10000},parts:[{unit,agent:'A',meta:3500,prem:1500},{unit,agent:'B',meta:3500,prem:1500},{unit:unit2,agent:'Z',meta:0,prem:100}],plus:100,plusAgent:'B'};
+ const otherSale={...sale,id:'unrelated',unit:unit2,issuer:'X',promoter:'Y',parts:[{unit:unit2,agent:'X',meta:7000,prem:3000}]};
+ const result=scopedLedger([sale,otherSale],{kind:'agent',unit,agent:'A'});
+ a.equal(result.length,1);a.equal(result[0].promoter,null);a.equal(result[0].parts.length,1);a.equal(result[0].parts[0].agent,'A');a.equal(result[0].plus,0);
+ const cap=scopedLedger([sale,otherSale],{kind:'store',unit});a.equal(cap.length,1);a.equal(cap[0].parts.length,2);a.equal(cap[0].plus,100);
+});
+test('authorized cross-unit participant receives their share but not partner or plus',()=>{
+ const s={id:'cross',unit:unit2,issuer:'X',promoter:'A',parts:[{unit,agent:'A',meta:3500,prem:1500},{unit:unit2,agent:'X',meta:3500,prem:1500}],plus:200,plusAgent:'X'};
+ const [r]=scopedLedger([s],{kind:'agent',unit,agent:'A'});a.equal(r.issuer,null);a.equal(r.promoter,null);a.deepEqual(r.parts,[s.parts[0]]);a.equal(r.plus,0);
+});

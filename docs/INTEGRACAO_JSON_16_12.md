@@ -1,0 +1,19 @@
+# Integração JSON Wintour — 16/12/2026
+
+## Entrega e limites
+Pacote de código para **Preview/homologação**, não para Production. Não altera as variáveis existentes nem escreve no Comercial. O bloqueio de Production permanece, pois a sessão remota e as permissões dos dois bancos não foram verificadas. O HTML de referência e os módulos já existentes são mantidos; 46/46 blocos CSS do checkpoint imediato permaneceram idênticos. Não contém registros de clientes, snapshots, chaves ou senhas.
+
+## Mapeamento aplicado
+- Consulta por UUID do ticket, empresa, filial e competência do registro Comercial. Não deduplica pelo identificador externo isolado (pode se repetir entre empresas). Não usa data da viagem como competência.
+- Se a função técnica tem SELECT sobre `raw_payload`, o servidor lê `valores[].item[]` diretamente e normaliza valores monetários em strings decimais. Se não tem, continua usando a view existente `portal_integracao.componentes_venda_v13`. Não aumenta privilégios. A classificação usa `codigo_produto`, `grupo_produto`, `motivo_viagem`, a companhia vem de `cia_iata` ou `airline_iata` autorizado; rota completa usa `roteiro.aereo.trecho[]`, hotel usa `roteiro.hotel`. Sem acesso ao JSON, mantém a rota resumida já autorizada; não inventa detalhes.
+- A fórmula existente continua B = taxa_du − taxa_cartao_du + comissao_ag − comissao_mp; meta = 70% de B, status PR, USD já em BRL segundo política aprovada. ND e NR não são transformados em PR. Valor do cliente zerado no cartão MP não exclui por si só a venda. Tarifa diária não é somada novamente. Over Plus segue CNTACORDO e conciliação do over_emissor com 1% da tarifa. Não usa `prev_lucro_bruto` como substituto da base.
+- BI original e painéis por perfil recebem fornecedor, produto, rota, companhia, motivo e pagamento. O drill-down gerencial e XLSX incluem rota e companhia. Venda por captação, regra dos 30 dias e rateio personalizado mantêm categorias separadas e a conservação da meta.
+- Extração de compradores: lê `dados_princ_cli` quando autorizado, com celular/telefone, nome, identificador e email. Sem permissão sobre o JSON, usa a view de contatos existente. Nascimento não obrigatório e nulo quando ausente; não usa nascimento de passageiro para comprador distinto. Não expõe CPF no ledger nem nos contatos exportados. Plano de ação continua usando RPC da Rotina, dependente de existência e permissões dessa estrutura.
+- Se RPC de política financeira não existe (404), as vendas continuam disponíveis em prévia, sem classificar captação ou rateio desconhecido. A ausência do cadastro não é substituída por inferência. O JSON enviado não contém exemplo de emissor diferente de promotor nem comprova função do captador. Mantêm-se as exceções históricas confirmadas; não são generalizadas para outras competências.
+- A consulta não bloqueia todo o mês apenas pela ausência do cartucho; as vendas podem ser examinadas, mas metas/faixas não cadastradas ficam pendentes.
+
+## Validação desta revisão
+82 testes Node passaram; compilação local e sintaxe de 15 scripts HTML passaram. Reapuração do snapshot real de novembro preserva 2.049 registros, 1.962 PR elegíveis, base R$ 1.361.175,37, meta R$ 952.823,51, 56 captações + 2 exceções, 26 vendas com classificação pendente, Over Plus R$ 6.577,14. Os testes com exemplos JSON reproduzem a estrutura e valores financeiros sem PII. Testes locais não equivalem a uma consulta autenticada do banco atual, nem a homologação visual de todos os perfis.
+
+## Pendências reais
+A API administrativa ainda é stub, o cadastro persistente de captadores/rateios e as RPCs da Rotina exigem verificação e conclusão; calendário, campanhas e gamificação não foram homologados. A leitura remota da Vercel retornou 404 anteriormente. Não foi confirmado acesso direto ao JSON em produção; o fallback foi mantido por segurança. Nenhuma alteração remota foi realizada. Não promover para main/Production enquanto esses bloqueios persistirem.
