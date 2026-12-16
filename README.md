@@ -1,3 +1,7 @@
+# V13 — correção de leitura do Banco Comercial
+
+Consulte `docs/LEITURA_COMERCIAL_16_12.md` para o escopo atual. Código atualizado para Preview com as conexões existentes; a leitura real não foi validada neste runtime. Nenhuma configuração adicional é exigida para os campos já autorizados. Notas abaixo são histórico.
+
 # V13 — integração direta do JSON Wintour
 
 Leia `docs/INTEGRACAO_JSON_16_12.md` para o estado atual e as evidências da revisão. Este é um candidato para Preview, NÃO homologado para Production. As notas antigas abaixo são histórico.
