@@ -1,0 +1,17 @@
+'use strict';
+const {test}=require('node:test');const a=require('node:assert/strict');
+const {createHandler,adminConfig}=require('../api/admin-users');
+const env={ROTINA_SUPABASE_URL:'https://example.supabase.co',ROTINA_SUPABASE_PUBLISHABLE_KEY:'sb_publishable_fixture',SUPABASE_SECRET_KEY:'sb_secret_fixture'};
+const actor={id:'00000000-0000-4000-8000-000000000001'};
+function setup({role='performance',active=true,access='Administrador',badToken=false,roleError=false,config=env}={}){
+ const log=[];const handler=createHandler({env:config,roleCheck:async(e,t)=>{log.push(['role',t]);if(roleError)throw Error('offline');return access;},clientFactory:(url,key)=>{log.push(['connect',url,key]);return {auth:{getUser:async token=>{log.push(['auth',token]);return badToken?{error:{}}:{data:{user:actor}}}},from(table){log.push(['table',table]);return {select(){return this},eq(k,v){log.push(['eq',k,v]);return this},single:async()=>({data:{user_id:actor.id,username:'test',role,active}}),is:async()=>({data:[]})};}};}});return {handler,log};
+}
+async function call(h,{method='POST',token='test',body={action:'create'}}={}){const res={headers:{},status(n){this.code=n;return this},json(x){this.body=x;return this},setHeader(k,v){this.headers[k]=v}};await h({method,headers:token?{authorization:'Bearer '+token}:{},body},res);return res;}
+test('administrative config cannot use the wrong project or public key as secret',()=>{a.equal(adminConfig(env).url,'https://example.supabase.co');a.throws(()=>adminConfig({...env,SUPABASE_URL:'https://other.supabase.co'}));a.throws(()=>adminConfig({...env,SUPABASE_SECRET_KEY:'sb_publishable_fixture'}));});
+test('admin endpoint rejects absent token and non POST without accessing database',async()=>{const {handler,log}=setup();a.equal((await call(handler,{token:null})).code,401);a.equal((await call(handler,{method:'GET'})).code,405);a.equal(log.length,0);});
+test('admin endpoint rejects invalid token and inactive account',async()=>{a.equal((await call(setup({badToken:true}).handler)).code,401);a.equal((await call(setup({active:false}).handler)).code,403);});
+test('performers, captains, agents cannot execute privileged administration',async()=>{for(const x of [{access:'Performer'},{role:'gerente'},{role:'colaborador'}]){const {handler,log}=setup(x);a.equal((await call(handler)).code,403);a.equal(log.filter(v=>v[0]==='table').length,1);}});
+test('admin permissions fail closed if role RPC unavailable',async()=>{const {handler}=setup({roleError:true});const r=await call(handler);a.equal(r.code,503);a.equal(r.body.code,'AUTHORIZATION_UNAVAILABLE');});
+test('admin operation reaches original action handler instead of fixed 503',async()=>{const {handler}=setup();const r=await call(handler);a.equal(r.code,400);a.equal(r.body.code,'INVALID_USERNAME');a.equal(r.headers['Cache-Control'],'private, no-store');});
+test('active agent can load their own alerts without administrator role',async()=>{const {handler,log}=setup({role:'colaborador'});const r=await call(handler,{body:{action:'getMyPendingAlerts'}});a.equal(r.code,200);a.deepEqual(r.body.alerts,[]);a.ok(log.some(x=>x[0]==='eq'&&x[1]==='user_id'&&x[2]===actor.id));a.equal(log.some(x=>x[0]==='role'),false);});
+test('missing secret returns clear server configuration failure',async()=>{const r=await call(setup({config:{...env,SUPABASE_SECRET_KEY:''}}).handler);a.equal(r.code,503);a.equal(r.body.code,'SERVER_CONFIG');});

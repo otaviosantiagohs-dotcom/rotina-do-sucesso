@@ -1,23 +1,25 @@
-# V13 — correção de leitura do Banco Comercial
+# Portal Unificado do Agente — V13 | Captadores e aprovações
 
-Consulte `docs/LEITURA_COMERCIAL_16_12.md` para o escopo atual. Código atualizado para Preview com as conexões existentes; a leitura real não foi validada neste runtime. Nenhuma configuração adicional é exigida para os campos já autorizados. Notas abaixo são histórico.
+Projeto completo para o repositório existente. A publicação não foi realizada. O bloqueio incondicional de Production permanece removido; os controles de autenticação, autorização e configuração continuam ativos.
 
-# V13 — integração direta do JSON Wintour
+## Alterações desta entrega
+- Gestão de usuários: opção Captador, com permissões de colaborador. O vínculo Wintour aprovado registra eventos de vigência no Banco Rotina. A tela de resultados inclui Mapa de Vendas · Aprovações, cadastro/confirmacão de captadores, vínculos e concessões.
+- Cadastro inicial de Enthony, Mariaedu e Ana Paula, conforme as unidades já identificadas no extrato comercial. Sem limite artificial à competência de novembro. Decisões explícitas por vigência têm prioridade; novos captadores são definidos pelo cadastro/vínculo, não pelo código.
+- Aprovações com revisão, justificativa e persistência no Banco Rotina. Captação 15/15; meta 35/35 da base; regra dos 30 dias 25/5; rateio personalizado proporcional; exceções anteriores preservadas. Decisão histórica incompatível com o cartucho é sinalizada para revisão, sem impedir a leitura das outras vendas.
+- Banco Comercial somente leitura. Nenhuma nova escrita, credencial, conversão monetária ou fórmula financeira foi introduzida no Comercial. Os estilos do pacote anterior foram preservados.
 
-Leia `docs/INTEGRACAO_JSON_16_12.md` para o estado atual e as evidências da revisão. Este é um candidato para Preview, NÃO homologado para Production. As notas antigas abaixo são histórico.
+## Instalação
+1. Se a estrutura de persistência de aprovação e captadores ainda não existir na Rotina, execute **supabase/INSTALAR_CAPTADORES_E_APROVACOES_ROTINA.sql** exclusivamente no projeto Rotina. O script inclui as migrações financeiras anteriores em uma transação e verifica a identidade da Rotina. A migração não foi executada nem validada em PostgreSQL neste ambiente. Não executar no Comercial. Se já estiver instalada, não é preciso reinstalar. A migração de contatos/calendário anterior é independente e permanece em `supabase/etapa_4_4_planos_contatos_rotina.sql`.
+2. Substitua o código do repositório por este pacote, sem sobrescrever credenciais. Build: `npm run build`, saída `dist`. As variáveis já utilizadas são ROTINA_SUPABASE_URL, ROTINA_SUPABASE_PUBLISHABLE_KEY, COMERCIAL_DATABASE_URL, SUPABASE_CA_PEM, SUPABASE_SECRET_KEY. A última é exclusivamente de servidor e deve corresponder ao Banco Rotina. As variáveis precisam estar presentes no ambiente de destino. Não se incorporam credenciais privadas ao HTML.
+3. No portal, Gestão de usuários → Captador; Acompanhar Resultados → Vínculos para associar ao usuário Wintour e unidade comercial corretos; Mapa de Vendas · Aprovações para classificar/aprovar uma venda; Captadores para confirmar vigências. As gravações precisam da migração acima. Não há autorização automática de acesso por coincidência de nomes.
 
-# Portal Unificado do Agente — V13 | Recuperação do layout aprovado
+## Validação efetivamente realizada
+- 103/103 testes Node aprovados; inclui reconhecimento dos captadores em dezembro, perfil novo, vigência, desativação, aprovação/revogação, revisão, percentuais e chamadas de persistência simuladas.
+- Teste de interface Chromium em 390px: mapa, aprovação de captação, confirmação de captador, requisições corretas, sem erros de JS (host e API simulados).
+- Teste de contatos Chromium: geração, paginação, exportação XLSX, plano de ação e conclusão em mobile/desktop (host e API simulados).
+- 15 scripts inline e todos os módulos JS/CJS passaram na verificação sintática. Build local e build com configuração Production fictícia passaram; não há credenciais de teste embutidas no pacote.
+- Reprocessamento offline de 2.049 vendas de novembro: 1.962 elegíveis, 87 excluídas, 1.878 próprias, 56 captações, 2 exceções, 26 pendentes. Base R$ 1.361.175,37; meta R$ 952.823,51. O cálculo conserva os 70%.
+- Blocos CSS idênticos aos do pacote Publicacao_Desbloqueada.
 
-ESTADO: recuperação técnica, NÃO homologado para publicação. O build Production permanece bloqueado para proteger a operação oficial. Não substitua a main, não desfaça o rollback e não aplique migrações por tentativa e erro.
-
-A referência visual é o HTML fornecido pelo responsável `Portal_Unificado_do_Agente_V13_FINAL(1).html`. Foram comparados seus 45 blocos de estilo: 44 permanecem idênticos, e o outro contém a remoção da regra que ocultava o login. O HTML não é uma cópia byte a byte: retiramos entradas de demonstração e dados incorporados e alteramos a integração.
-
-Nesta revisão: o BI gerencial original (Detalhes, Lojas, Vendedores, drill-down e XLSX) usa registros e rateios calculados pelo motor Comercial. O cartucho é lido exclusivamente no Comercial. As metas e faixas vêm do cartucho, em vez de um valor fixo de demonstração. Não inventamos nomes de companhias aéreas, motivos de viagem, metas ou premiações desconhecidas. Os indicadores de premiação incompleta aparecem sem valor fechado. Consulta e comparativo podem carregar competências diferentes. O módulo de contatos da revisão anterior permanece implementado com API e registro de plano, dependente das estruturas SQL da Rotina.
-
-Evidência local: conciliação de 2.049 vendas do snapshot de novembro (1.962 elegíveis), R$ 1.361.175,37 de base, R$ 952.823,51 de base de meta; soma das parcelas classificadas, Over Plus atribuído e premiações individuais calculáveis conferidas centavo a centavo. O módulo BI compilado foi aberto em navegador com esse snapshot e API simulada, incluindo detalhes, lojas, vendedores, exportação XLSX e modal mobile. Isso não equivale a validar o banco atual.
-
-Bloqueios ainda abertos: acesso remoto ao ambiente Vercel (403/404 em consultas anteriores), ausência de conexão administrativa à Rotina e ao GitHub privado, instalação/validação real das RPCs de contatos, concessões e vínculos; API administrativa original ainda não recuperada (stub), painéis originais de Agente/Capitão ainda não ligados ao detalhamento de vendas, rateios personalizados persistentes ainda não concluídos, mapeamento de companhia aérea e motivo de viagem, homologação de calendário, campanhas e gamificação. Não há garantia de funcionamento integral nem autorização para publicar.
-
-Nenhum banco ou deployment foi alterado nesta revisão. Nenhuma credencial, lista de contatos, snapshot financeiro ou arquivo de validação com dados reais deve entrar no repositório. Os arquivos SQL incluídos são propostas de migração, não registro de execução. Não são necessárias novas coletas de novembro.
-
-Atualização imediata de madrugada: consulte `docs/CONTINUACAO_16_12.md` para as novas correções de detalhamento por perfil e motor de captação por vigência. A descrição anterior das pendências foi parcialmente superada, mas a integração da política financeira, administração e homologação real continuam em aberto.
+## Limites reais de validação
+Não houve conexão autenticada aos bancos neste ambiente nem execução da migração, das gravações administrativas, ou de todos os módulos contra os serviços reais. O conector Vercel não disponibilizou o projeto. Assim, esta é uma revisão de código testada localmente, não uma homologação integral em produção. Não contém snapshots de clientes, credenciais, arquivos de ambiente reais nem `dist` pré-compilado. A decisão de publicação cabe ao responsável.

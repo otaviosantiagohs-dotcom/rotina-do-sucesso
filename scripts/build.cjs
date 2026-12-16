@@ -1,6 +1,5 @@
 const fs=require('node:fs'); const path=require('node:path');
-// Recovery package: production remains frozen until real functional and authorization tests pass.
-if(process.env.VERCEL_ENV==='production')throw Error('V13 RECUPERACAO: publicação em Production bloqueada até homologação integral.');
+// Production and Preview use the same configuration and authentication checks.
 const url=process.env.ROTINA_SUPABASE_URL||''; const key=process.env.ROTINA_SUPABASE_PUBLISHABLE_KEY||'';
 // Remote builds fail closed if configuration is missing; local source checks still work.
 if(process.env.VERCEL_ENV&&(!url||!key||!process.env.COMERCIAL_DATABASE_URL||!process.env.SUPABASE_CA_PEM))throw Error('Configure as quatro variáveis de integração no ambiente Vercel antes da publicação.');
