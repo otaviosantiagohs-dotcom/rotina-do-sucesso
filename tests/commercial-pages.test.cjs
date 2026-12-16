@@ -1,0 +1,5 @@
+const test=require('node:test');const assert=require('node:assert/strict');const {traverse,validatePeriod}=require('../lib/commercial-pages.cjs');
+for(const n of [0,1,500,1000,1001,2501,24000])test('all '+n+' rows, including tied dates',async()=>{const rows=Array.from({length:n},(_,i)=>({id:String(i).padStart(8,'0'),issue_date:'2026-12-01'}));let out=[];const total=await traverse(async(c,s)=>rows.slice(c?Number(c.id)+1:0,(c?Number(c.id)+1:0)+s),async p=>out.push(...p));assert.equal(total,n);assert.deepEqual(out,rows);});
+test('rejects repeating cursor',async()=>{await assert.rejects(traverse(async()=>[{id:'1',issue_date:'2026-12-01'}],async()=>{},1),/cursor/)});
+test('rejects invalid dates',()=>{assert.throws(()=>validatePeriod('2026-02-30','2026-03-01'));assert.throws(()=>validatePeriod('2026-12-02','2026-12-01'));});
+test('fails rather than silently truncate on page error',async()=>{let calls=0;await assert.rejects(traverse(async()=>{if(calls++)throw Error('network');return [{id:'1',issue_date:'2026-12-01'}]},async()=>{},1),/network/)});

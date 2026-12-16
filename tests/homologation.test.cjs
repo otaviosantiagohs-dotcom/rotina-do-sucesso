@@ -1,0 +1,10 @@
+const {test}=require('node:test');const a=require('node:assert/strict');const {readCartucho,period}=require('../lib/homologation.cjs');
+const env={ROTINA_SUPABASE_URL:'https://test.supabase.co',ROTINA_SUPABASE_PUBLISHABLE_KEY:'test'};
+const mock=(responses)=>async()=>({ok:true,json:async()=>responses.shift()});
+test('month leap year',()=>a.deepEqual(period('2028-02'),{from:'2028-02-01',to:'2028-02-29'}));
+test('invalid periods rejected',()=>{for(const v of ['2026-13','2026-1','2026-01-01',null])a.throws(()=>period(v))});
+test('non manager denied',async()=>a.equal(await readCartucho(env,'token','2026-11-01',mock([null])),null));
+test('no confirmation no result',async()=>a.equal((await readCartucho(env,'token','2026-11-01',mock(['Performer',null]))).confirmed,false));
+test('confirmed revision pinned',async()=>a.deepEqual(await readCartucho(env,'token','2026-11-01',mock(['Administrador',{revisao:2},{competencia:'2026-11-01',revisao:2,agentes:[[]],lojas:[[]]}])),{profile:'Administrador',confirmed:true,revision:2,agents:1,units:1}));
+test('revision mismatch rejected',async()=>a.rejects(readCartucho(env,'token','2026-11-01',mock(['Administrador',{revisao:2},{competencia:'2026-11-01',revisao:3,agentes:[[]],lojas:[[]]}]))));
+test('manager authorization independent of financial cartucho',async()=>{const {managerRole}=require('../lib/homologation.cjs');let calls=0;const request=async url=>{calls++;a.ok(url.endsWith('/v13_cartucho_v2_perfil'));return {ok:true,json:async()=> 'Administrador'}};a.equal(await managerRole(env,'token',request),'Administrador');a.equal(calls,1);a.equal(await managerRole(env,'token',mock(['Colaborador'])),null)});

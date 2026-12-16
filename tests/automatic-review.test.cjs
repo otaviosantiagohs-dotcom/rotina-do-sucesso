@@ -1,0 +1,14 @@
+'use strict';
+const {test}=require('node:test'),a=require('node:assert/strict');const {review}=require('../lib/automatic-review.cjs');
+const unit={id:'u',company_id:'c',name:'SOS - Guarulhos'};
+const t={company_id:'c',branch_id:'u',year:2026,month:11,target_value:'100.00'};
+const agent={company_id:'c',branch_id:'u',year:2026,month:11,agent_name:'A',meta_percentual:'100',dias_ferias:0,patente:'TENENTE',data_inicio_tenente:null,valida_crm:true};
+const row={ticket_id:'x',external_id:'1',company_id:'c',branch_id:'u',issue_date:'2026-11-01',status_code:'PR',currency:'BRL',issuer:'A',promoter:'A',supplier:'CNTACORDO'};
+const cs=[{ticket_id:'x',codigo:'taxa_du',valor:'100.00'},{ticket_id:'x',codigo:'tarifa',valor:'1000.00'},{ticket_id:'x',codigo:'over_emissor',valor:'10.00'}];
+const r=(row2=row,components=cs,agent2=agent)=>review('2026-11',[row2],components,[agent2],[t],[unit]);
+test('own sale reconciles 70% and real over with emitter',()=>{const x=r();a.equal(x.totais.meta,'7000');a.equal(x.totais.meta_classificada,'7000');a.equal(x.agentes[0].over_plus,'1000');a.equal(x.agentes[0].premiacao_com_over_simulada,'3000');a.equal(x.official,false)});
+test('known monthly captor split conserves cents and pays 15/15',()=>{const x=r({...row,promoter:'MARIAEDU'});a.equal(x.totais.captacao,1);a.equal(x.agentes.reduce((n,z)=>n+Number(z.meta),0),7000);a.equal(x.agentes.reduce((n,z)=>n+Number(z.fixa),0),3000);});
+test('unclassified split is retained without guessed rate',()=>{const x=r({...row,promoter:'B'});a.equal(x.totais.vendas_pendentes,1);a.equal(x.totais.meta_pendente,'7000');a.equal(x.agentes.find(z=>z.nome==='A').faixa_simulada,null)});
+test('over mismatch is not credited',()=>{const x=r(row,cs.map(c=>c.codigo==='over_emissor'?{...c,valor:'11.00'}:c));a.equal(x.over_plus_componentes.divergencias,1);a.equal(x.over_plus_componentes.atribuido,'0');a.equal(x.over_plus_componentes.pendente,'1100')});
+test('no zero target invented for Tenente',()=>{const x=r(row,cs,{...agent,meta_percentual:'0'});a.equal(x.agentes[0].faixa_simulada,null)});
+test('month-specific rule does not extend across competencies',()=>{const x=review('2026-12',[{...row,promoter:'MARIAEDU',issue_date:'2026-12-01'}],cs,[{...agent,month:12}],[{...t,month:12}],[unit]);a.equal(x.totais.captacao,0);a.equal(x.totais.vendas_pendentes,1)});

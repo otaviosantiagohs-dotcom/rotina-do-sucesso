@@ -1,0 +1,2 @@
+'use strict';
+const fs=require('node:fs');const {review}=require('../lib/automatic-review.cjs');const [s,c]=process.argv.slice(2);if(!s||!c)throw Error('Informe snapshot e cartucho completo');const snap=JSON.parse(fs.readFileSync(s,'utf8')),a=JSON.parse(fs.readFileSync(c,'utf8')),d=snap.comercial;console.log(JSON.stringify(review(snap.competencia,d.vendas,d.componentes,a,d.metas_lojas,d.lojas),null,2));

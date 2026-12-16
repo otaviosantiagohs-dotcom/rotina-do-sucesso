@@ -1,0 +1,18 @@
+const {test}=require('node:test');const a=require('node:assert/strict');const f=require('../lib/finance-v13.cjs');
+const items=[{codigo:'taxa_du',valor:'1000'},{codigo:'taxa_cartao_du',valor:'20'},{codigo:'comissao_ag',valor:'100'},{codigo:'comissao_mp',valor:'80'}];
+test('financial base V13 and 70%',()=>{const x=f.components(items);a.equal(x.base,100000n);a.equal(x.meta,70000n)});
+test('missing is not silently zero',()=>a.deepEqual(f.components(items.slice(0,3)),{missing:['comissao_mp']}));
+test('explicit zero policy only',()=>a.equal(f.components(items.slice(0,3),{missingAsZero:true}).base,108000n));
+const row={ticket_id:'x',empresa_id:'e',loja_id:'l',emissor:'a',promotor:'a',moeda:'USD',status:'PR',componentes_json:items};
+test('USD confirmed already BRL; no exchange conversion',()=>{const x=f.normalize(row);a.deepEqual(x.issues,[]);a.equal(x.financial.base,100000n);a.equal(x.financial.meta,70000n)});
+test('other currencies remain unconfirmed',()=>a.ok(f.normalize({...row,moeda:'EUR'}).issues.includes('currency_unconfirmed')));
+test('absent components zero under approved policy',()=>{const x=f.normalize({...row,componentes_json:[]});a.deepEqual(x.issues,[]);for(const k of ['base','meta','overAg','overEmissor','tarifa'])a.equal(x.financial[k],0n);a.equal(x.financial.missing.length,4)});
+test('malformed present components are not missing',()=>a.ok(f.normalize({...row,componentes_json:[{codigo:'taxa_du',valor:''}]}).issues.includes('invalid_components')));
+test('explicit stricter diagnostic remains possible',()=>a.ok(f.normalize(row,{}).issues.includes('currency_unconfirmed')));
+test('strict monetary input',()=>{a.equal(f.cents('-12,34'),-1234n);for(const x of ['1.234,56','1.001','',null,'NaN'])a.throws(()=>f.cents(x))});
+test('15/15 conserves meta',()=>{const x=f.allocate(100000n,[{agent:'a',unit:'1',bps:1500},{agent:'b',unit:'2',bps:1500}]);a.deepEqual(x.map(p=>p.meta),[35000n,35000n]);a.deepEqual(x.map(p=>p.prem),[15000n,15000n])});
+test('25/5 conserves meta even on negative bases',()=>{for(const b of [100000n,-100001n,1n,-1n]){const x=f.allocate(b,[{agent:'a',unit:'1',bps:2500},{agent:'b',unit:'2',bps:500}]);a.equal(x.reduce((s,p)=>s+p.meta,0n),f.round(b*70n,100n))}});
+test('25/5 exact example',()=>a.deepEqual(f.allocate(100000n,[{agent:'a',unit:'1',bps:2500},{agent:'b',unit:'2',bps:500}]).map(x=>x.meta),[58333n,11667n]));
+test('no inferred participant or unit',()=>a.throws(()=>f.allocate(100n,[{agent:'a',bps:1500}])));
+test('bands and CRM',()=>{a.equal(f.rate(12001n,10000n,'tenente','sim'),35);a.equal(f.rate(12000n,10000n,'tenente','sim'),33);a.equal(f.rate(12001n,10000n,'tenente','nao'),30);a.equal(f.rate(0n,0n,'aspirante','sim'),20);a.throws(()=>f.rate(100n,0n,'tenente','sim'))});
+test('source change invalidates adjustment',()=>{const orig={premiacao:100};const ad={origem_hash:'a',base_hash:'b',cartucho_revisao:1,alteracoes:{premiacao:200}};a.equal(f.applyAdjustment(orig,ad,{sourceHash:'c',baseHash:'b',cartuchoRevision:1}).state,'review_required');a.deepEqual(f.applyAdjustment(orig,ad,{sourceHash:'a',baseHash:'b',cartuchoRevision:1}).final,{premiacao:200});a.equal(orig.premiacao,100)});

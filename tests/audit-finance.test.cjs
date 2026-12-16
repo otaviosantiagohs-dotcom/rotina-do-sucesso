@@ -1,0 +1,3 @@
+const {test}=require('node:test');const a=require('node:assert/strict');const fs=require('node:fs');const os=require('node:os');const path=require('node:path');const {csv,audit}=require('../scripts/audit-finance.cjs');
+test('CSV quoted JSON and CRLF',()=>a.deepEqual(csv('a,b\r\n"x,y","{""k"":1}"\r\n'),[['a','b'],['x,y','{"k":1}']]));
+test('incomplete export rejected',()=>{const dir=fs.mkdtempSync(path.join(os.tmpdir(),'rds-'));try{const p=path.join(dir,'input.csv');fs.writeFileSync(p,'total_registros,ticket_id,empresa_id,loja_id,data_venda,status,status_contabil,moeda,emissor,promotor,fornecedor,componentes_json\n2,id,e,l,2026-11-01,PR,,BRL,a,a,s,[]\n');a.throws(()=>audit(p),/incompleta/)}finally{fs.rmSync(dir,{recursive:true,force:true})}});
