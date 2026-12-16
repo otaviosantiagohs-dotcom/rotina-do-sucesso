@@ -16,7 +16,7 @@ module.exports=async(req,res)=>{
  const profile=await verifySession(token);if(!profile)return res.status(401).json({status:'unauthorized'});
  stage='authorization';
  const manager=profile.role==='performance'?await managerRole(process.env,token):null;
- if(req.method==='POST'&&!manager)return res.status(403).json({status:'forbidden'});
+ if(req.method==='POST'&&(!manager||(req.query.view==='unlinked'&&manager!=='Administrador')))return res.status(403).json({status:'forbidden'});
  const bindings=manager?[]:await rpc(process.env,token,'v13_resultados_escopo');
  const scope=scopeFor(profile,manager,bindings,req.query.view);if(!scope)return res.status(403).json({status:'binding_required'});
  stage='financial_policy';
@@ -28,7 +28,7 @@ module.exports=async(req,res)=>{
  stage='commercial_calculation';const revisao=review(req.query.month,capture.vendas,capture.componentes,agents,targets,branches,ledger,policy);if(revisao.totais.base!==diagnostic.base_parcial_centavos||revisao.totais.meta!==diagnostic.meta_parcial_centavos)throw Error('inconsistent totals');return {cartucho,diagnostic,revisao,policy_ready:policy.ready,policy_writes_ready:policy.version===2,policy_revision:policy.revision,policy_captors:[...initialCaptors(branches),...policy.captors],...(ledger?{ledger,companies:await tx`select id::text as id,name from public.companies`,commercialAgents:agents.map(a=>({company_id:a.company_id,branch_id:a.branch_id,agent_name:a.agent_name})),commercialBranches:branches.map(b=>({unit:b.company_id+'|'+b.id,name:b.name})),branchTargets:targets.map(t=>({unit:t.company_id+'|'+t.branch_id,target:Number(require('../lib/finance-v13.cjs').cents(t.target_value))}))}: {})}});
  if(!data)return res.status(409).json({status:'cartucho_comercial_ausente'});
  if(scope.kind!=='manager')return res.status(200).json({status:'preview_not_official',revisao:scopedReview(data.revisao,scope),ledger:scopedLedger(data.ledger,scope),policy_ready:data.policy_ready,branchTargets:scope.kind==='store'?data.branchTargets.filter(t=>t.unit===scope.unit):[]});
- if(req.method==='GET'&&req.query.view==='unlinked'){if(manager!=='Administrador')return res.status(403).json({status:'forbidden'});stage='user_bindings';const vinculos=await rpc(process.env,token,'v13_resultados_vinculos_listar');if(!Array.isArray(vinculos))throw Error('bindings');return res.status(200).json({manager_role:manager,vinculos,unlinked:unlinkedSaleUsers(data.ledger,vinculos)});}
+ if(req.method==='GET'&&req.query.view==='unlinked'){if(manager!=='Administrador')return res.status(403).json({status:'forbidden'});stage='user_bindings';const vinculos=await rpc(process.env,token,'v13_resultados_vinculos_listar');if(!Array.isArray(vinculos))throw Error('bindings');const unlinked=unlinkedSaleUsers(data.ledger,vinculos).map(x=>({...x,sales:data.ledger.filter(z=>z.unit===x.unit&&[z.issuer,z.promoter].includes(x.name)).map(z=>({id:z.id,number:z.number,date:z.date,mode:z.mode,issuer:z.issuer,promoter:z.promoter,revision:z.decisionRevision,eligible:!!z.financial}))}));return res.status(200).json({manager_role:manager,vinculos,unlinked,commercialBranches:data.commercialBranches,commercialAgents:data.commercialAgents,fingerprint:sourceFingerprint(data),policy_writes_ready:data.policy_writes_ready});}
  stage='commercial_adjustments';data.manager_role=manager;const fingerprint=sourceFingerprint(data);data.fingerprint=fingerprint;
  // Writes are authorized server-side and persisted exclusively in Rotina.
  if(req.method==='POST'&&['sale-decision','captor'].includes(req.body?.action)){

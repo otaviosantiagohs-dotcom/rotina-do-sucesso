@@ -1,12 +1,12 @@
 'use strict';
 const {managerRole} = require('../lib/homologation.cjs');
+const {serverKey}=require('../lib/rotina-server.cjs');
 
 // Keep all administrative operations on the Rotina project; never use the Commercial DSN.
 function adminConfig(env) {
   const url = new URL(env.ROTINA_SUPABASE_URL);
   if (url.protocol !== 'https:' || !/^[a-z0-9-]+\.supabase\.co$/.test(url.hostname) || url.pathname !== '/' || url.search || url.hash || url.username || url.password || url.port) throw Error('invalid Rotina URL');
-  if (env.SUPABASE_URL && new URL(env.SUPABASE_URL).origin !== url.origin) throw Error('Rotina project mismatch');
-  const key = env.SUPABASE_SECRET_KEY || '';
+  const key = serverKey(env);
   const publicKey = env.ROTINA_SUPABASE_PUBLISHABLE_KEY || '';
   const jwtRole = value => { try {return JSON.parse(Buffer.from(value.split('.')[1], 'base64url')).role;} catch {return null;} };
   if (!(key.startsWith('sb_secret_') || jwtRole(key) === 'service_role') || !(publicKey.startsWith('sb_publishable_') || jwtRole(publicKey) === 'anon')) throw Error('invalid Rotina keys');
@@ -77,7 +77,7 @@ return async function handler(req, res) {
   const token = /^Bearer ([A-Za-z0-9_.-]+)$/.exec(req.headers.authorization || '')?.[1];
   if (!token) return json(res, 401, { code: 'UNAUTHORIZED', message: 'Sessão ausente.' });
   let config;
-  try { config = adminConfig(env); } catch { return json(res, 503, { code: 'SERVER_CONFIG', message: 'Configuração administrativa da Rotina indisponível.' }); }
+  try { config = adminConfig(env); } catch(e) { return json(res, 503, { code: 'SERVER_CONFIG', reason: /^ROTINA_[A-Z_]+$/.test(e.code||'')?e.code:'ROTINA_CONFIG_INVALID', message: /^ROTINA_[A-Z_]+$/.test(e.code||'')?e.message:'Confira ROTINA_SUPABASE_URL e ROTINA_SUPABASE_PUBLISHABLE_KEY no servidor.' }); }
   const {url:SUPABASE_URL,key:SUPABASE_SECRET_KEY,publicKey:SUPABASE_PUBLISHABLE_KEY}=config;
   try {
     const createClient = clientFactory || require('@supabase/supabase-js').createClient;
@@ -661,8 +661,10 @@ return async function handler(req, res) {
     }
 
 
-    if (action === 'create') {
-      const u = body.user || {};
+    if (action === 'create' || action === 'quickCreate') {
+      const quick=action==='quickCreate';
+      const u = quick?{username:body.username,password:'1234',companyId:body.companyId,unitId:body.unitId,role:'colaborador',careerRank:'tenente',active:true,firstAccessCompleted:false}:body.user || {};
+      if(quick&&(!u.companyId||!u.unitId))return json(res,400,{code:'ORG_REQUIRED',message:'Unidade e empresa precisam estar vinculadas.'});
       const username = String(u.username || '').trim().toLowerCase();
       const password = String(u.password || '');
       const role = normalizeRole(u.role);
@@ -675,7 +677,8 @@ return async function handler(req, res) {
       if (!validUsername(username)) return json(res, 400, { code: 'INVALID_USERNAME', message: 'Usuário inválido.' });
       if (!/^\d{4}$/.test(password)) return json(res, 400, { code: 'INVALID_PASSWORD', message: 'Senha deve ter exatamente 4 dígitos numéricos.' });
 
-      const { data: existing } = await admin.from('profiles').select('user_id').ilike('username', username).maybeSingle();
+      const { data: existing,error:existingError } = await admin.from('profiles').select('user_id').eq('username', username).maybeSingle();
+      if(existingError)throw existingError;
       if (existing) return json(res, 409, { code: 'USERNAME_EXISTS', message: 'Esse usuário já existe.' });
 
       try {

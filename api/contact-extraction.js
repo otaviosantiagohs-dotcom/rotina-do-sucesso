@@ -36,7 +36,7 @@ function handler(deps={verifySession,managerRole,rpc,open:dsn=>require('postgres
   if(!out.rows.length)return res.status(409).json({status:'no_contacts'});
   stage='calendar_save';const result=await call('v13_contact_plan_create',{p_request:b.requestId,p_title:b.title.trim(),p_due:b.actionDate,p_unit:b.responsibleUnitId,p_assignee:b.agentId,p_filters:f,p_contacts:out.rows});
   return res.status(200).json({plan:result});
- }catch(e){const msg=String(e?.message||'');const schema=/^Fonte Comercial de contatos incompleta\.$|^Campo (nome|nascimento) da fonte de contatos não confirmado\.$/.test(msg);return res.status(e?.http===403?403:503).json({status:schema?'contact_schema_unconfirmed':e?.http===404?'plan_not_found':'integration_unavailable',stage,...(schema?{message:msg}:{})});}
+ }catch(e){const msg=String(e?.message||'');const schema=/^Fonte Comercial de contatos incompleta\.$|^Campo (nome|nascimento) da fonte de contatos não confirmado\.$/.test(msg);return res.status(e?.http===403?403:503).json({status:schema?'contact_schema_unconfirmed':e?.http===404?'plan_not_found':'integration_unavailable',stage,...(/^[0-9A-Z]{5}$/.test(e?.code||'')?{code:e.code}:{}),...(schema?{message:msg}:{})});}
  finally{if(sql)try{await sql.end({timeout:2})}catch{}}
 };}
 module.exports=handler();module.exports.handler=handler;

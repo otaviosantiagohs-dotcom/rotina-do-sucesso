@@ -25,7 +25,7 @@ ALTER TABLE portal_resultados_v13.rateios DROP CONSTRAINT IF EXISTS rateios_mode
 ALTER TABLE portal_resultados_v13.rateios DROP CONSTRAINT IF EXISTS rateios_parts_check;
 ALTER TABLE portal_resultados_v13.rateios DROP CONSTRAINT IF EXISTS v13_rateio_modo_partes_check;
 ALTER TABLE portal_resultados_v13.rateios ADD CONSTRAINT v13_rateio_modo_partes_check CHECK (
- jsonb_typeof(parts)='array' AND ((mode='Venda Própria' AND jsonb_array_length(parts)=1) OR (mode IN ('Captação','Regra dos 30 Dias','Rateio Personalizado') AND jsonb_array_length(parts)=2)));
+ jsonb_typeof(parts)='array' AND ((mode IN ('Venda Própria','Intercâmbio') AND jsonb_array_length(parts)=1) OR (mode IN ('Captação','Regra dos 30 Dias','Rateio Personalizado') AND jsonb_array_length(parts)=2)));
 -- Audit the effective dates of captor assignments based on approved identity links.
 CREATE TABLE IF NOT EXISTS portal_resultados_v13.captador_perfil_eventos (
  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -95,13 +95,13 @@ CREATE OR REPLACE FUNCTION public.v13_resultados_decisao_servidor(p_ticket uuid,
 DECLARE revision integer; item jsonb; total integer:=0; bp integer;
 BEGIN
  IF NOT EXISTS(SELECT 1 FROM public.profiles WHERE user_id=p_actor AND active AND role='performance') THEN RAISE EXCEPTION 'Acesso negado' USING ERRCODE='42501'; END IF;
- IF p_ticket IS NULL OR p_competencia IS NULL OR extract(day FROM p_competencia)<>1 OR p_revision IS NULL OR p_revision<0 OR p_mode IS NULL OR p_mode NOT IN ('Venda Própria','Captação','Regra dos 30 Dias','Rateio Personalizado') OR jsonb_typeof(p_parts) IS DISTINCT FROM 'array' OR p_active IS NULL OR p_reason IS NULL OR length(btrim(p_reason)) NOT BETWEEN 1 AND 4000 THEN RAISE EXCEPTION 'Decisão inválida'; END IF;
- IF jsonb_array_length(p_parts)<>(CASE WHEN p_mode='Venda Própria' THEN 1 ELSE 2 END) THEN RAISE EXCEPTION 'Participantes inválidos'; END IF;
+ IF p_ticket IS NULL OR p_competencia IS NULL OR extract(day FROM p_competencia)<>1 OR p_revision IS NULL OR p_revision<0 OR p_mode IS NULL OR p_mode NOT IN ('Venda Própria','Captação','Regra dos 30 Dias','Rateio Personalizado','Intercâmbio') OR jsonb_typeof(p_parts) IS DISTINCT FROM 'array' OR p_active IS NULL OR p_reason IS NULL OR length(btrim(p_reason)) NOT BETWEEN 1 AND 4000 THEN RAISE EXCEPTION 'Decisão inválida'; END IF;
+ IF jsonb_array_length(p_parts)<>(CASE WHEN p_mode IN ('Venda Própria','Intercâmbio') THEN 1 ELSE 2 END) THEN RAISE EXCEPTION 'Participantes inválidos'; END IF;
  FOR item IN SELECT value FROM jsonb_array_elements(p_parts) LOOP
   IF jsonb_typeof(item) IS DISTINCT FROM 'object' OR coalesce(item->>'unit','') !~ '^[0-9a-f-]{36}\|[0-9a-f-]{36}$' OR length(btrim(coalesce(item->>'agent',''))) NOT BETWEEN 1 AND 200 OR coalesce(item->>'bps','') !~ '^[0-9]{1,5}$' THEN RAISE EXCEPTION 'Parcela inválida'; END IF;
   bp:=(item->>'bps')::integer; IF bp>10000 THEN RAISE EXCEPTION 'Percentual inválido'; END IF; total:=total+bp;
  END LOOP;
- IF total<=0 OR total>10000 OR (p_mode='Venda Própria' AND total<>10000) OR (p_mode='Captação' AND EXISTS(SELECT 1 FROM jsonb_array_elements(p_parts) p WHERE (p->>'bps')::integer<>1500)) OR (p_mode='Regra dos 30 Dias' AND (SELECT array_agg((p->>'bps')::integer ORDER BY (p->>'bps')::integer) FROM jsonb_array_elements(p_parts) p)<>ARRAY[500,2500]) THEN RAISE EXCEPTION 'Percentual inválido'; END IF;
+ IF total<=0 OR total>10000 OR (p_mode IN ('Venda Própria','Intercâmbio') AND total<>10000) OR (p_mode='Intercâmbio' AND coalesce(p_parts->0->>'homeGoalBps','') NOT IN ('0','5000','10000')) OR (p_mode='Captação' AND EXISTS(SELECT 1 FROM jsonb_array_elements(p_parts) p WHERE (p->>'bps')::integer<>1500)) OR (p_mode='Regra dos 30 Dias' AND (SELECT array_agg((p->>'bps')::integer ORDER BY (p->>'bps')::integer) FROM jsonb_array_elements(p_parts) p)<>ARRAY[500,2500]) THEN RAISE EXCEPTION 'Percentual inválido'; END IF;
  PERFORM pg_advisory_xact_lock(hashtextextended('v13:decision:'||p_ticket::text,0));
  SELECT coalesce(max(r.revision),0) INTO revision FROM portal_resultados_v13.rateios r WHERE r.ticket_id=p_ticket;
  IF revision<>p_revision THEN RAISE EXCEPTION 'Decisão mudou, recarregue' USING ERRCODE='40001'; END IF;

@@ -1,0 +1,698 @@
+
+> portal-unificado-agente@13.4.7 test
+> node --test tests/*.test.cjs
+
+TAP version 13
+# Subtest: administrative config cannot use the wrong project or public key as secret
+ok 1 - administrative config cannot use the wrong project or public key as secret
+  ---
+  duration_ms: 2.989775
+  type: 'test'
+  ...
+# Subtest: admin endpoint rejects absent token and non POST without accessing database
+ok 2 - admin endpoint rejects absent token and non POST without accessing database
+  ---
+  duration_ms: 4.26267
+  type: 'test'
+  ...
+# Subtest: admin endpoint rejects invalid token and inactive account
+ok 3 - admin endpoint rejects invalid token and inactive account
+  ---
+  duration_ms: 2.431206
+  type: 'test'
+  ...
+# Subtest: performers, captains, agents cannot execute privileged administration
+ok 4 - performers, captains, agents cannot execute privileged administration
+  ---
+  duration_ms: 2.203148
+  type: 'test'
+  ...
+# Subtest: admin permissions fail closed if role RPC unavailable
+ok 5 - admin permissions fail closed if role RPC unavailable
+  ---
+  duration_ms: 2.388765
+  type: 'test'
+  ...
+# Subtest: admin operation reaches original action handler instead of fixed 503
+ok 6 - admin operation reaches original action handler instead of fixed 503
+  ---
+  duration_ms: 0.903705
+  type: 'test'
+  ...
+# Subtest: active agent can load their own alerts without administrator role
+ok 7 - active agent can load their own alerts without administrator role
+  ---
+  duration_ms: 1.491662
+  type: 'test'
+  ...
+# Subtest: missing secret returns clear server configuration failure
+ok 8 - missing secret returns clear server configuration failure
+  ---
+  duration_ms: 0.31641
+  type: 'test'
+  ...
+# Subtest: CSV quoted JSON and CRLF
+ok 9 - CSV quoted JSON and CRLF
+  ---
+  duration_ms: 2.411586
+  type: 'test'
+  ...
+# Subtest: incomplete export rejected
+ok 10 - incomplete export rejected
+  ---
+  duration_ms: 3.981535
+  type: 'test'
+  ...
+# Subtest: own sale reconciles 70% and real over with emitter
+ok 11 - own sale reconciles 70% and real over with emitter
+  ---
+  duration_ms: 19.62875
+  type: 'test'
+  ...
+# Subtest: known monthly captor split conserves cents and pays 15/15
+ok 12 - known monthly captor split conserves cents and pays 15/15
+  ---
+  duration_ms: 1.221307
+  type: 'test'
+  ...
+# Subtest: unclassified split is retained without guessed rate
+ok 13 - unclassified split is retained without guessed rate
+  ---
+  duration_ms: 0.547501
+  type: 'test'
+  ...
+# Subtest: over mismatch is not credited
+ok 14 - over mismatch is not credited
+  ---
+  duration_ms: 0.578339
+  type: 'test'
+  ...
+# Subtest: no zero target invented for Tenente
+ok 15 - no zero target invented for Tenente
+  ---
+  duration_ms: 1.568996
+  type: 'test'
+  ...
+# Subtest: approved initial roster extends across competencies
+ok 16 - approved initial roster extends across competencies
+  ---
+  duration_ms: 1.103017
+  type: 'test'
+  ...
+# Subtest: Captador is a distinct career rank with collaborator permissions
+ok 17 - Captador is a distinct career rank with collaborator permissions
+  ---
+  duration_ms: 1.703887
+  type: 'test'
+  ...
+# Subtest: Enthony and Maria Edu recognized beyond November, with 15/15 and 35/35
+ok 18 - Enthony and Maria Edu recognized beyond November, with 15/15 and 35/35
+  ---
+  duration_ms: 21.778598
+  type: 'test'
+  ...
+# Subtest: manual deactivation overrides initial roster
+ok 19 - manual deactivation overrides initial roster
+  ---
+  duration_ms: 1.927775
+  type: 'test'
+  ...
+# Subtest: new captor via profile event is recognized without fixed username
+ok 20 - new captor via profile event is recognized without fixed username
+  ---
+  duration_ms: 0.83084
+  type: 'test'
+  ...
+# Subtest: approval validates participants, revision and percentages then recomputes
+ok 21 - approval validates participants, revision and percentages then recomputes
+  ---
+  duration_ms: 3.101443
+  type: 'test'
+  ...
+# Subtest: explicit approval of own sale then revoke preserves audit revision
+ok 22 - explicit approval of own sale then revoke preserves audit revision
+  ---
+  duration_ms: 1.72125
+  type: 'test'
+  ...
+# Subtest: stale approval does not prevent other results from loading
+ok 23 - stale approval does not prevent other results from loading
+  ---
+  duration_ms: 0.790975
+  type: 'test'
+  ...
+# Subtest: persistence uses Rotina RPC only, with server key and exact arguments
+ok 24 - persistence uses Rotina RPC only, with server key and exact arguments
+  ---
+  duration_ms: 1.442941
+  type: 'test'
+  ...
+# Subtest: commercial allocation uses exact percent and vacation days
+ok 25 - commercial allocation uses exact percent and vacation days
+  ---
+  duration_ms: 5.117954
+  type: 'test'
+  ...
+# Subtest: missing CRM or promotion date is not silently assumed
+ok 26 - missing CRM or promotion date is not silently assumed
+  ---
+  duration_ms: 0.556718
+  type: 'test'
+  ...
+# Subtest: duplicate agent same company and branch fails
+ok 27 - duplicate agent same company and branch fails
+  ---
+  duration_ms: 13.96526
+  type: 'test'
+  ...
+# Subtest: same name in different branches stays separate
+ok 28 - same name in different branches stays separate
+  ---
+  duration_ms: 0.531061
+  type: 'test'
+  ...
+# Subtest: revision independent of row order and sensitive to CRM
+ok 29 - revision independent of row order and sensitive to CRM
+  ---
+  duration_ms: 1.229803
+  type: 'test'
+  ...
+# Subtest: invalid percentage and wrong period rejected
+ok 30 - invalid percentage and wrong period rejected
+  ---
+  duration_ms: 0.418801
+  type: 'test'
+  ...
+# Subtest: agent cannot request store or choose another scope
+ok 31 - agent cannot request store or choose another scope
+  ---
+  duration_ms: 2.110756
+  type: 'test'
+  ...
+# Subtest: captain scope is bound to approved unit, mine remains individual
+ok 32 - captain scope is bound to approved unit, mine remains individual
+  ---
+  duration_ms: 0.320377
+  type: 'test'
+  ...
+# Subtest: denies inactive, missing, duplicate, foreign, malformed and unapproved manager bindings
+ok 33 - denies inactive, missing, duplicate, foreign, malformed and unapproved manager bindings
+  ---
+  duration_ms: 0.20866
+  type: 'test'
+  ...
+# Subtest: manager needs explicit approval and matching role
+ok 34 - manager needs explicit approval and matching role
+  ---
+  duration_ms: 0.258312
+  type: 'test'
+  ...
+# Subtest: individual response has no cross-agent, totals, cartucho, over or ticket ids
+ok 35 - individual response has no cross-agent, totals, cartucho, over or ticket ids
+  ---
+  duration_ms: 0.298527
+  type: 'test'
+  ...
+# Subtest: captain receives one approved shop only, no global info
+ok 36 - captain receives one approved shop only, no global info
+  ---
+  duration_ms: 0.199602
+  type: 'test'
+  ...
+# Subtest: original preserved and concession separate
+ok 37 - original preserved and concession separate
+  ---
+  duration_ms: 1.285286
+  type: 'test'
+  ...
+# Subtest: changed source, stale cartucho or forged original invalidate concession
+ok 38 - changed source, stale cartucho or forged original invalidate concession
+  ---
+  duration_ms: 0.486798
+  type: 'test'
+  ...
+# Subtest: latest revocation retains original and wins over old revisions
+ok 39 - latest revocation retains original and wins over old revisions
+  ---
+  duration_ms: 0.464256
+  type: 'test'
+  ...
+# Subtest: missing automatic result cannot be overridden
+ok 40 - missing automatic result cannot be overridden
+  ---
+  duration_ms: 0.53112
+  type: 'test'
+  ...
+# Subtest: validation rejects noninteger, negative target, empty, unexpected and oversized cents
+ok 41 - validation rejects noninteger, negative target, empty, unexpected and oversized cents
+  ---
+  duration_ms: 0.308916
+  type: 'test'
+  ...
+# Subtest: RPC forwards session not service role, refuses non Supabase origin
+ok 42 - RPC forwards session not service role, refuses non Supabase origin
+  ---
+  duration_ms: 1.073161
+  type: 'test'
+  ...
+# Subtest: detailed ledger scopes each allocation and excludes unrelated sales
+ok 43 - detailed ledger scopes each allocation and excludes unrelated sales
+  ---
+  duration_ms: 0.464215
+  type: 'test'
+  ...
+# Subtest: authorized cross-unit participant receives their share but not partner or plus
+ok 44 - authorized cross-unit participant receives their share but not partner or plus
+  ---
+  duration_ms: 0.325848
+  type: 'test'
+  ...
+# Subtest: endpoint denies unauthenticated read and write before SQL
+ok 45 - endpoint denies unauthenticated read and write before SQL
+  ---
+  duration_ms: 2.689865
+  type: 'test'
+  ...
+# Subtest: endpoint denies unrecognized methods and malformed competence
+ok 46 - endpoint denies unrecognized methods and malformed competence
+  ---
+  duration_ms: 0.431515
+  type: 'test'
+  ...
+# Subtest: direct Wintour map fills optional fields and respects normalized status, without exposing customer data
+ok 47 - direct Wintour map fills optional fields and respects normalized status, without exposing customer data
+  ---
+  duration_ms: 2.431865
+  type: 'test'
+  ...
+# Subtest: missing optional columns do not require a grant or throw undefined-column error
+ok 48 - missing optional columns do not require a grant or throw undefined-column error
+  ---
+  duration_ms: 1.642182
+  type: 'test'
+  ...
+# Subtest: direct raw JSON supplies sale and financial details without separate classification query
+ok 49 - direct raw JSON supplies sale and financial details without separate classification query
+  ---
+  duration_ms: 14.724897
+  type: 'test'
+  ...
+# Subtest: previously granted projection still works without raw_payload, airline or motivo_viagem
+ok 50 - previously granted projection still works without raw_payload, airline or motivo_viagem
+  ---
+  duration_ms: 1.007569
+  type: 'test'
+  ...
+# Subtest: broken JSON triggers known projection fallback rather than reporting all-zero components
+ok 51 - broken JSON triggers known projection fallback rather than reporting all-zero components
+  ---
+  duration_ms: 0.211575
+  type: 'test'
+  ...
+# Subtest: all 0 rows, including tied dates
+ok 52 - all 0 rows, including tied dates
+  ---
+  duration_ms: 2.00039
+  type: 'test'
+  ...
+# Subtest: all 1 rows, including tied dates
+ok 53 - all 1 rows, including tied dates
+  ---
+  duration_ms: 7.071956
+  type: 'test'
+  ...
+# Subtest: all 500 rows, including tied dates
+ok 54 - all 500 rows, including tied dates
+  ---
+  duration_ms: 5.064174
+  type: 'test'
+  ...
+# Subtest: all 1000 rows, including tied dates
+ok 55 - all 1000 rows, including tied dates
+  ---
+  duration_ms: 0.92221
+  type: 'test'
+  ...
+# Subtest: all 1001 rows, including tied dates
+ok 56 - all 1001 rows, including tied dates
+  ---
+  duration_ms: 1.631312
+  type: 'test'
+  ...
+# Subtest: all 2501 rows, including tied dates
+ok 57 - all 2501 rows, including tied dates
+  ---
+  duration_ms: 1.636391
+  type: 'test'
+  ...
+# Subtest: all 24000 rows, including tied dates
+ok 58 - all 24000 rows, including tied dates
+  ---
+  duration_ms: 17.943068
+  type: 'test'
+  ...
+# Subtest: rejects repeating cursor
+ok 59 - rejects repeating cursor
+  ---
+  duration_ms: 1.003782
+  type: 'test'
+  ...
+# Subtest: rejects invalid dates
+ok 60 - rejects invalid dates
+  ---
+  duration_ms: 1.31363
+  type: 'test'
+  ...
+# Subtest: fails rather than silently truncate on page error
+ok 61 - fails rather than silently truncate on page error
+  ---
+  duration_ms: 0.89559
+  type: 'test'
+  ...
+# Subtest: contact source uses exact known identity and rejects ambiguous buyer fields
+ok 62 - contact source uses exact known identity and rejects ambiguous buyer fields
+  ---
+  duration_ms: 1.938024
+  type: 'test'
+  ...
+# Subtest: extraction period and branch validated, promoter selection normalized
+ok 63 - extraction period and branch validated, promoter selection normalized
+  ---
+  duration_ms: 1.094621
+  type: 'test'
+  ...
+# Subtest: contact normalization preserves verified identity, null for invalid optional birth, rejects duplicates
+ok 64 - contact normalization preserves verified identity, null for invalid optional birth, rejects duplicates
+  ---
+  duration_ms: 0.452754
+  type: 'test'
+  ...
+# Subtest: contacts API denies unauthenticated and collaborator extraction before database
+ok 65 - contacts API denies unauthenticated and collaborator extraction before database
+  ---
+  duration_ms: 0.720152
+  type: 'test'
+  ...
+# Subtest: plan read passes only authorized session and plan id to scoped RPC
+ok 66 - plan read passes only authorized session and plan id to scoped RPC
+  ---
+  duration_ms: 0.33274
+  type: 'test'
+  ...
+# Subtest: reject forged invalid plan id and incomplete criteria
+ok 67 - reject forged invalid plan id and incomplete criteria
+  ---
+  duration_ms: 0.329254
+  type: 'test'
+  ...
+# Subtest: save obtains real source rows before invoking atomic calendar-plan RPC
+ok 68 - save obtains real source rows before invoking atomic calendar-plan RPC
+  ---
+  duration_ms: 2.002193
+  type: 'test'
+  ...
+# Subtest: financial base V13 and 70%
+ok 69 - financial base V13 and 70%
+  ---
+  duration_ms: 1.727712
+  type: 'test'
+  ...
+# Subtest: missing is not silently zero
+ok 70 - missing is not silently zero
+  ---
+  duration_ms: 0.835618
+  type: 'test'
+  ...
+# Subtest: explicit zero policy only
+ok 71 - explicit zero policy only
+  ---
+  duration_ms: 0.282567
+  type: 'test'
+  ...
+# Subtest: USD confirmed already BRL; no exchange conversion
+ok 72 - USD confirmed already BRL; no exchange conversion
+  ---
+  duration_ms: 10.656081
+  type: 'test'
+  ...
+# Subtest: other currencies remain unconfirmed
+ok 73 - other currencies remain unconfirmed
+  ---
+  duration_ms: 0.366624
+  type: 'test'
+  ...
+# Subtest: absent components zero under approved policy
+ok 74 - absent components zero under approved policy
+  ---
+  duration_ms: 0.206485
+  type: 'test'
+  ...
+# Subtest: malformed present components are not missing
+ok 75 - malformed present components are not missing
+  ---
+  duration_ms: 0.292565
+  type: 'test'
+  ...
+# Subtest: explicit stricter diagnostic remains possible
+ok 76 - explicit stricter diagnostic remains possible
+  ---
+  duration_ms: 0.225831
+  type: 'test'
+  ...
+# Subtest: strict monetary input
+ok 77 - strict monetary input
+  ---
+  duration_ms: 0.522674
+  type: 'test'
+  ...
+# Subtest: 15/15 conserves meta
+ok 78 - 15/15 conserves meta
+  ---
+  duration_ms: 0.625737
+  type: 'test'
+  ...
+# Subtest: 25/5 conserves meta even on negative bases
+ok 79 - 25/5 conserves meta even on negative bases
+  ---
+  duration_ms: 0.369248
+  type: 'test'
+  ...
+# Subtest: 25/5 exact example
+ok 80 - 25/5 exact example
+  ---
+  duration_ms: 0.211204
+  type: 'test'
+  ...
+# Subtest: no inferred participant or unit
+ok 81 - no inferred participant or unit
+  ---
+  duration_ms: 0.141694
+  type: 'test'
+  ...
+# Subtest: bands and CRM
+ok 82 - bands and CRM
+  ---
+  duration_ms: 0.185726
+  type: 'test'
+  ...
+# Subtest: source change invalidates adjustment
+ok 83 - source change invalidates adjustment
+  ---
+  duration_ms: 0.27892
+  type: 'test'
+  ...
+# Subtest: effective-dated captor allocates 35% to each approved unit outside November
+ok 84 - effective-dated captor allocates 35% to each approved unit outside November
+  ---
+  duration_ms: 18.048173
+  type: 'test'
+  ...
+# Subtest: no guess outside approved validity or conflicting captors
+ok 85 - no guess outside approved validity or conflicting captors
+  ---
+  duration_ms: 2.497263
+  type: 'test'
+  ...
+# Subtest: 30-day and custom split conserve 70% and preserve distinct mode
+ok 86 - 30-day and custom split conserve 70% and preserve distinct mode
+  ---
+  duration_ms: 1.283293
+  type: 'test'
+  ...
+# Subtest: unrelated participant cannot be configured
+ok 87 - unrelated participant cannot be configured
+  ---
+  duration_ms: 0.267579
+  type: 'test'
+  ...
+# Subtest: server config is unavailable without secret, not guessed or leaked
+ok 88 - server config is unavailable without secret, not guessed or leaked
+  ---
+  duration_ms: 1.098518
+  type: 'test'
+  ...
+# Subtest: month leap year
+ok 89 - month leap year
+  ---
+  duration_ms: 2.243564
+  type: 'test'
+  ...
+# Subtest: invalid periods rejected
+ok 90 - invalid periods rejected
+  ---
+  duration_ms: 0.420354
+  type: 'test'
+  ...
+# Subtest: non manager denied
+ok 91 - non manager denied
+  ---
+  duration_ms: 0.759877
+  type: 'test'
+  ...
+# Subtest: no confirmation no result
+ok 92 - no confirmation no result
+  ---
+  duration_ms: 0.495444
+  type: 'test'
+  ...
+# Subtest: confirmed revision pinned
+ok 93 - confirmed revision pinned
+  ---
+  duration_ms: 1.889043
+  type: 'test'
+  ...
+# Subtest: revision mismatch rejected
+ok 94 - revision mismatch rejected
+  ---
+  duration_ms: 0.65419
+  type: 'test'
+  ...
+# Subtest: manager authorization independent of financial cartucho
+ok 95 - manager authorization independent of financial cartucho
+  ---
+  duration_ms: 0.569702
+  type: 'test'
+  ...
+# Subtest: offline reconciliation verifies all fields and totals without confirming payout
+ok 96 - offline reconciliation verifies all fields and totals without confirming payout
+  ---
+  duration_ms: 4.130001
+  type: 'test'
+  ...
+# Subtest: changed previous cartucho field fails closed
+ok 97 - changed previous cartucho field fails closed
+  ---
+  duration_ms: 0.516152
+  type: 'test'
+  ...
+# Subtest: split remains unclassified even if two names exist
+ok 98 - split remains unclassified even if two names exist
+  ---
+  duration_ms: 0.606391
+  type: 'test'
+  ...
+# Subtest: approved own sales retain calculated remuneration when another sale remains unclassified
+ok 99 - approved own sales retain calculated remuneration when another sale remains unclassified
+  ---
+  duration_ms: 19.332131
+  type: 'test'
+  ...
+# Subtest: unlinked diagnostic counts only unmatched company/unit/name and deduplicates roles and sales
+ok 100 - unlinked diagnostic counts only unmatched company/unit/name and deduplicates roles and sales
+  ---
+  duration_ms: 1.51242
+  type: 'test'
+  ...
+# Subtest: contact optional name and birth do not abort the full export when a stable buyer identity exists
+ok 101 - contact optional name and birth do not abort the full export when a stable buyer identity exists
+  ---
+  duration_ms: 0.799891
+  type: 'test'
+  ...
+# Subtest: agent label uses readable name and IATA, store table hides internal key, prize before distribution
+ok 102 - agent label uses readable name and IATA, store table hides internal key, prize before distribution
+  ---
+  duration_ms: 4.098121
+  type: 'test'
+  ...
+# Subtest: calendar migration provides matching RPC signature and reloads schema, with update/cancel authorization
+ok 103 - calendar migration provides matching RPC signature and reloads schema, with update/cancel authorization
+  ---
+  duration_ms: 0.62707
+  type: 'test'
+  ...
+# Subtest: intercâmbio 0 preserves total 70%, tariff and agent origin
+ok 104 - intercâmbio 0 preserves total 70%, tariff and agent origin
+  ---
+  duration_ms: 14.434265
+  type: 'test'
+  ...
+# Subtest: intercâmbio 5000 preserves total 70%, tariff and agent origin
+ok 105 - intercâmbio 5000 preserves total 70%, tariff and agent origin
+  ---
+  duration_ms: 0.963717
+  type: 'test'
+  ...
+# Subtest: intercâmbio 10000 preserves total 70%, tariff and agent origin
+ok 106 - intercâmbio 10000 preserves total 70%, tariff and agent origin
+  ---
+  duration_ms: 2.736813
+  type: 'test'
+  ...
+# Subtest: admin configuration prioritizes explicit Rotina secret and rejects foreign service role
+ok 107 - admin configuration prioritizes explicit Rotina secret and rejects foreign service role
+  ---
+  duration_ms: 1.146669
+  type: 'test'
+  ...
+# Subtest: margin cell and header are aligned in expanded store, quick registration and exchange controls exist
+ok 108 - margin cell and header are aligned in expanded store, quick registration and exchange controls exist
+  ---
+  duration_ms: 1.050439
+  type: 'test'
+  ...
+# Subtest: contact reader selects complete authorized view directly and keeps optional birth null
+ok 109 - contact reader selects complete authorized view directly and keeps optional birth null
+  ---
+  duration_ms: 1.287741
+  type: 'test'
+  ...
+# Subtest: MP and Over use mapped items, not total_cliente or duplicated daily tariff
+ok 110 - MP and Over use mapped items, not total_cliente or duplicated daily tariff
+  ---
+  duration_ms: 3.610492
+  type: 'test'
+  ...
+# Subtest: hotel items do not duplicate tariff and agency commission is applied
+ok 111 - hotel items do not duplicate tariff and agency commission is applied
+  ---
+  duration_ms: 0.486387
+  type: 'test'
+  ...
+# Subtest: all flight legs included, passenger data excluded from ledger mapping
+ok 112 - all flight legs included, passenger data excluded from ledger mapping
+  ---
+  duration_ms: 0.620797
+  type: 'test'
+  ...
+# Subtest: hotel mapping and optional buyer data: never use unrelated passenger birth
+ok 113 - hotel mapping and optional buyer data: never use unrelated passenger birth
+  ---
+  duration_ms: 0.830829
+  type: 'test'
+  ...
+# Subtest: status ND or NR is not silently transformed into PR
+ok 114 - status ND or NR is not silently transformed into PR
+  ---
+  duration_ms: 1.043927
+  type: 'test'
+  ...
+1..114
+# tests 114
+# suites 0
+# pass 114
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 619.01782
