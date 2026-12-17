@@ -1103,7 +1103,9 @@ return async function handler(req, res) {
         return json(res, 400, { code: 'NO_ACTIVE_RECIPIENTS', message: 'Nenhum destinatário ativo foi encontrado.' });
       }
 
-      const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
+      const expiry = body.expiresAt == null ? Date.now()+7*86400000 : Date.parse(body.expiresAt);
+      if (!Number.isFinite(expiry)||expiry<=Date.now()||expiry>Date.now()+365*86400000) return json(res,400,{code:'INVALID_EXPIRY',message:'Escolha uma validade futura de até 365 dias.'});
+      const expiresAt = new Date(expiry).toISOString();
 
       const { data: createdAlert, error: alertError } = await admin
         .from('admin_alerts')
@@ -1166,13 +1168,21 @@ return async function handler(req, res) {
       });
     }
 
+    if (action === 'revokeAlert') {
+      const id=String(body.alertId||'');
+      if (!/^[0-9a-f-]{36}$/i.test(id)) return json(res,400,{code:'INVALID_ALERT',message:'Alerta inválido.'});
+      const {data,error}=await admin.from('admin_alerts').update({expires_at:new Date().toISOString()}).eq('id',id).gt('expires_at',new Date().toISOString()).select('id').maybeSingle();
+      if(error)throw error;
+      if(data)await audit('alert_revoked',id,{expired:true},null,'alert');
+      return json(res,200,{ok:true});
+    }
+
     if (action === 'listAlertViews') {
       const now = new Date().toISOString();
 
       const { data: alerts, error: alertsError } = await admin
         .from('admin_alerts')
         .select('id,message,audience,target_count,created_at,expires_at,created_by')
-        .gt('expires_at', now)
         .order('created_at', { ascending: false })
         .limit(100);
 
