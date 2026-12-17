@@ -1,0 +1,30 @@
+# Portal Unificado do Agente — V13.4.9
+
+Consolidado sobre a V13.4.8, incluindo os ajustes web e mobile solicitados na revisão de 16/12/2026 (22–51). Não substitui o projeto por outro layout, não unifica os bancos e não adiciona credenciais ao pacote.
+
+## Publicação
+
+1. **Banco Rotina (Supabase):** execute **somente** `supabase/INSTALAR_V13_4_9_ROTINA.sql`, inteiro, no SQL Editor, se a V13.4.7 e a estrutura Arena/Escudos já estiverem instaladas. A migração é aditiva/transacional, com teste de identificação do banco; não execute no Comercial. Não execute os arquivos históricos novamente.
+2. **Código:** substitua a versão anterior pelo conteúdo deste ZIP no repositório usado pela Vercel, incluindo `src`, `lib`, `api`, `scripts`, `public-assets`, `package.json` e `vercel.json`.
+3. **Vercel:** preserve as variáveis de ambiente já usadas. Build `npm run build`, saída `dist`. Não há uma nova variável; continue usando a chave administrativa exclusiva da Rotina no servidor. O Comercial é consultado em transação somente leitura.
+4. Após o deploy, confira login ADM, resultados, Arena, Usuários, Escudos, alertas e grave uma revisão de cartucho da competência correta. O novo SQL habilita a edição de metas; sem ele a leitura original permanece possível, mas as gravações novas não estão disponíveis.
+
+## Alterações
+
+- Cabeçalho simplificado; paleta/modo claro-escuro à direita, botão Sair usa o logout real. Excel permanece contextual, inclusive dentro da Rotina. Arena Ao Vivo reutiliza o módulo existente, sem duplicar iframe. Campanhas volta ao menu principal.
+- Calendário e seletores uniformizados. Configurações integra metas, concessões, usuários/vínculos, captadores (a partir de Usuários), empresas/unidades, performers, permissões e escudos. Metas operacionais permanecem desativadas; indicadores diários, campanhas, calendário e aprovações de vendas preservados.
+- Resultados: Vendas elegíveis, Base de Premiação, Premiação regular, Atingimento da Meta, Lucro Líquido, lucro por dia, Over Plus e Over Agência. A base normal é DU/RAV Líquida + Premiação Agência − Custas MP; meta elegível = 70% da base; líquido = base − premiação regular. Incentivos aparecem separadamente. Até maio de 2026, lucro e comissão originais prevalecem; para exibir uma base histórica conciliável, ela é reconstruída como líquido original + premiação original, quando ambos forem conhecidos. Não há recálculo de 30% histórico. Campos pendentes não são inventados. Totais com lacunas são parciais. Datas de início de Tenente anteriores ou iguais ao primeiro dia da competência não impedem a apuração; promoção dentro do mês permanece pendente de regra específica, como antes.
+- Loja e agente: quantidade de vendas, margem, métricas completas e escudo de permissão; nome da loja abreviado no mobile (empresa e IATA, mantendo identificadores especiais); uma barra horizontal sincronizada, coluna fixa compacta e ausência de CSS que escondia dados financeiros. Benchmark por companhia em linhas compactas, análises por produto/fornecedor/pagamento exibem categoria correta e indicadores. Códigos conhecidos PX/MP são legíveis; demais códigos são preservados até confirmação do dicionário.
+- Extração: mantém seletor de quantidade, escolha individual, validação server-side e persistência do plano na Rotina. Seletores de responsável e opções de vendedores redimensionados.
+- Usuários: grade compacta duas colunas no desktop, uma no mobile; seletor separado de ano/mês; confirmação para cadastrar/vincular/intercâmbio. Cadastro rápido usa fluxo existente com senha inicial 1234 e alteração obrigatória. Vínculo por identidade/unidade aprovado é persistente entre competências. Não se vincula automaticamente uma identidade ambígua ou em unidade divergente. Venda em intercâmbio mantém vínculo de origem e requer confirmação. Cadastro de captadores por usuário e unidades, sem campo de vigência visível; o servidor registra a data efetiva automaticamente para preservar histórico. Para mudança de patente use o editor de usuário.
+- Alertas: validade selecionável (padrão 7 dias, até 365); histórico/visualizações e exclusão lógica por expiração imediata. O destino revalida o alerta antes de exibir o pop-up. Registros vencidos permanecem no histórico enquanto a limpeza existente da Rotina os conservar.
+- Metas comerciais: loja com meta principal, expansão para linha por agente Wintour, percentual, valor nominal, férias, patente, início Tenente, CRM, observação, inclusão/remoção de linhas. Exportar modelo (Excel, abas Lojas e Agentes), exportar cartucho preenchido, importar Excel ou JSON legado de agentes da competência. O importador cria rascunho; só grava após confirmação e validação. Modelos JSON de agentes preservam metas de loja atuais quando não contêm targets. Percentuais acima de 100%, identidades não reconhecidas e duplicidades são rejeitados. Distribuição abaixo de 100% requer confirmação explícita e é mantida (há metas sem distribuição integral). As revisões são armazenadas na Rotina com autor, data e proteção contra alterações concorrentes. O Comercial original fica intacto; a revisão da Rotina passa a ser usada pelo motor para aquela competência.
+- ADM consegue acessar Arena e escudos sem carteira de Performer. O servidor valida a autorização, não apenas a interface. Permissões dos demais perfis permanecem as aprovadas anteriormente.
+
+## Validação executada
+
+- **133/133 testes automatizados Node aprovados**, incluindo os 120 anteriores.
+- Build local concluído, 17 scripts inline analisados sem erros, APIs e bibliotecas passam `node --check`.
+- `docs/TESTES_LOCAIS_4_9.log` contém o resultado. Testes usam dados sintéticos e inspeção estática, não vendas reais.
+- A inspeção visual em navegador local não pôde ser executada: o executável Chromium não está instalado. A migração SQL não foi executada no Supabase remoto e a versão não foi publicada na Vercel neste ambiente. Não é possível afirmar homologação remota ou conciliação do fechamento real de novembro sem essa execução.
+- Esta versão não acrescenta bloqueio artificial de publicação; preserva autenticação e validações de dados.

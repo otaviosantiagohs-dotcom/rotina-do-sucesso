@@ -1,6 +1,6 @@
 'use strict';
 const {verifySession}=require('./commercial-status');
-const {managerRole,period}=require('../lib/homologation.cjs');
+const {managerRole,commercialPeriod}=require('../lib/homologation.cjs');
 const {loadCommercialCartucho}=require('../lib/cartucho-comercial.cjs');
 const {readCartuchoOverride,validateCartucho}=require('../lib/cartucho-editor.cjs');
 const {summarizeCartucho}=require('../lib/cartucho-comercial.cjs');
@@ -12,7 +12,7 @@ module.exports=async(req,res)=>{
  res.setHeader('Cache-Control','private, no-store');
  if(!['GET','POST'].includes(req.method))return res.status(405).json({status:'method_not_allowed'});
  const token=/^Bearer ([A-Za-z0-9_.-]+)$/.exec(req.headers.authorization||'')?.[1];if(!token)return res.status(401).json({status:'unauthorized'});
- let dates;try{dates=period(req.query.month)}catch{return res.status(400).json({status:'invalid_month'})}
+ let dates;try{dates=commercialPeriod(req.query.month)}catch{return res.status(400).json({status:'invalid_month'})}
  let sql,stage='session';
  try{
  const profile=await verifySession(token);if(!profile)return res.status(401).json({status:'unauthorized'});
