@@ -1,23 +1,25 @@
 # Portal Unificado do Agente — Grupo SOS
 
-**Versão 14.0.2**
+**Versão 14.0.6**
+
+## Conteúdo deste pacote
+
+Projeto completo para substituir o conteúdo atual do repositório GitHub. Inclui `api`, `database`, `dist`, `lib`, `public-assets`, `scripts`, `src`, `tests`, `package.json` e `vercel.json`.
 
 ## Ajustes desta versão
 
-- Corrige a proporção das imagens do ranking da Arena ao Vivo, evitando que logos e avatares cubram o Top 5.
-- Atualiza a seleção de dias do Calendário Operacional sem reconstruir toda a tela; os compromissos do dia são atualizados no próprio painel.
-- Torna a leitura de arquivo de campanha compatível com navegadores que falham em `File.text()`, apresenta o nome escolhido imediatamente e organiza os controles em telas menores.
-- Adiciona uma barra de progresso discreta nas ações e requisições nos módulos principal, Arena e Campanhas.
-- Melhora a mensagem de erro da prévia comercial, informando a etapa da falha e a verificação correspondente, sem expor detalhes internos do banco.
-- Substitui o avatar do Player por uma imagem com transparência real, preservando o caminho esperado pelo catálogo.
+- Restaura a consulta SQL e a paginação de vendas usadas na versão 13.9.
+- Preserva as funcionalidades comerciais e demais recursos implantados depois da 13.9.
+- Isola a leitura opcional dos componentes financeiros em um savepoint para que uma falha nessa consulta não aborte a leitura das vendas.
+- Atualiza a versão do projeto e deste README para 14.0.6.
 
 ## Banco de dados
 
-As funções e tabelas de campanhas JSON continuam dependendo da migração `database/V14_0_1_Campanhas_JSON_Rotina.sql` no Supabase da Rotina. Aplique uma única vez no banco da Rotina de Sucesso. **Não executar no banco Comercial.** O pacote não inclui arquivo JSON de campanha de exemplo.
+A apuração comercial usa a conexão `COMERCIAL_DATABASE_URL` no ambiente de publicação e a função de sessão do banco Rotina para autenticar o usuário. O botão de verificação de conexão confirma a visibilidade básica das tabelas, mas não substitui a validação da consulta comercial completa.
 
-A consulta de resultados comerciais depende das credenciais e permissões de leitura configuradas no ambiente de publicação. A mensagem agora identifica a etapa que falhou; o acesso ao banco real não está incluído neste código local.
+As funções e tabelas de campanhas JSON continuam dependendo da migração `database/V14_0_1_Campanhas_JSON_Rotina.sql` no Supabase da Rotina. Aplique-a uma única vez no banco da Rotina. **Não execute essa migração no banco Comercial.**
 
-## Build e validação local
+## Validação
 
 Requer Node.js 22 ou superior.
 
@@ -26,4 +28,4 @@ npm run build
 npm test
 ```
 
-O build local sem credenciais valida os arquivos, mas não consulta os bancos nem publica a aplicação.
+O build e os testes locais não acessam o Supabase de produção. A conexão real depende das variáveis de ambiente e permissões configuradas na Vercel.
