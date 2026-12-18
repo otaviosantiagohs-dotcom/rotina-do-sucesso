@@ -1,16 +1,17 @@
 {
   "name": "portal-unificado-agente",
   "private": true,
-  "version": "13.4.16",
+  "version": "13.9.0",
   "scripts": {
     "build": "node scripts/build.cjs",
-    "start": "node scripts/serve.cjs"
+    "start": "node scripts/serve.cjs",
+    "test": "node --test tests/*.test.cjs"
   },
   "engines": {
     "node": ">=22"
   },
   "dependencies": {
-    "postgres": "^3.4.7",
-    "@supabase/supabase-js": "^2.49.4"
+    "postgres": "3.4.7",
+    "@supabase/supabase-js": "2.49.4"
   }
 }
