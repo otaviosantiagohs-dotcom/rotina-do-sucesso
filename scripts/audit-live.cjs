@@ -5,7 +5,9 @@ const {financialItems,asPayload,hasFinancialItems,mapTicket}=require('../lib/win
 const {normalizeSale,hash}=require('../lib/finance-v13.cjs');
 async function readProjectedComponents(tx,ids){
  if(!ids.length)return {rows:[],available:true};
- try{const rows=await tx`select ticket_id::text as id,codigo,valor from portal_integracao.componentes_venda_v13 where ticket_id=any(${ids}::uuid[]) order by ticket_id,codigo,valor`;return {rows,available:true};}
+ // A caught PostgreSQL error still aborts its current transaction. The savepoint
+ // is essential: it rolls back only this optional read, so the sales scan can continue.
+ try{const rows=await tx.savepoint(sp=>sp`select ticket_id::text as id,codigo,valor from portal_integracao.componentes_venda_v13 where ticket_id=any(${ids}::uuid[]) order by ticket_id,codigo,valor`);return {rows,available:true};}
  catch(error){const code=String(error?.code||'');if(['42501','42P01','42703','3F000'].includes(code))return {rows:[],available:false,reason:code==='42501'?'permission':'schema'};throw error;}
 }
 async function inspect(tx,from,to,capture,branches){
