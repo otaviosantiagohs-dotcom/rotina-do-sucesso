@@ -1,7 +1,6 @@
 const fs=require('node:fs'); const path=require('node:path');
 // Production and Preview use the same configuration and authentication checks.
 const url=process.env.ROTINA_SUPABASE_URL||''; const key=process.env.ROTINA_SUPABASE_PUBLISHABLE_KEY||'';
-if(!url||!key)throw Error('Build interrompido: configure ROTINA_SUPABASE_URL e ROTINA_SUPABASE_PUBLISHABLE_KEY. Sem essas variáveis o login não funciona; não publique um dist sem configuração.');
 // Remote builds fail closed if configuration is missing; local source checks still work.
 if(process.env.VERCEL_ENV&&(!url||!key||!process.env.COMERCIAL_DATABASE_URL||!process.env.SUPABASE_CA_PEM||!(process.env.ROTINA_SUPABASE_SECRET_KEY||process.env.SUPABASE_SECRET_KEY||process.env.SUPABASE_SERVICE_ROLE_KEY)))throw Error('Configure as variáveis de integração no ambiente Vercel antes da publicação.');
 if(process.env.VERCEL_ENV) require('../lib/rotina-server.cjs').serverKey(process.env);

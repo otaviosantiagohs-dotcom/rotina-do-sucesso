@@ -12,7 +12,7 @@ async function readProjectedComponents(tx,ids){
 }
 async function inspect(tx,from,to,capture,branches){
  validatePeriod(from,to);
- const [count]=await tx`select count(id)::text as n from public.tickets where issue_date between ${from}::date and ${to}::date`;
+ const [count]=await tx`select count(id)::text as n from public.tickets where issue_date >= ${from}::date and issue_date < (${to}::date + interval '1 day')`;
  const issues={},currencies={},statuses={},missing={},hashes=[];let valid=0,base=0n,meta=0n;
  const access=await readableFields(tx),readClass=capture?await classificationReader(tx):async()=>new Map();
  const source={json:0,projection:0,projectionUnavailable:0,projectionAccessIssue:null,detailsJson:0,detailsProjection:0};const dateAudit={field:"issue_date",compared:0,matched:0,different:0,missingLaunch:0};const byDate={};let pr=0,commercial=0,cancelled=0,missingAgent=0,prPending=0;

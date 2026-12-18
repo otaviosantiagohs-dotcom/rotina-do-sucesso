@@ -1,31 +1,31 @@
-# Portal Unificado do Agente — Grupo SOS
+# Portal Unificado do Agente — versão 14.0.8
 
-**Versão 14.0.6**
+Pacote completo para substituir os arquivos do repositório GitHub conectado ao Vercel.
 
-## Conteúdo deste pacote
+## O que esta versão preserva e corrige
 
-Projeto completo para substituir o conteúdo atual do repositório GitHub. Inclui `api`, `database`, `dist`, `lib`, `public-assets`, `scripts`, `src`, `tests`, `package.json` e `vercel.json`.
+- Restaura e preserva o **Modo Reunião final**, com Próxima Ação, agenda de retorno e acesso a partir das visões de loja e agente.
+- No Modo Reunião, prioriza atingimento da meta: calcula a base que falta, a base necessária por dia até o fechamento, a média de base elegível por venda e a estimativa de vendas por dia. A próxima faixa de premiação aparece como informação complementar.
+- Varia os insights conforme atingimento, margem e cenário, com mais de um milhão de combinações possíveis de condução.
+- Mantém a conexão autenticada ao banco Comercial separado do banco da Rotina.
+- Corrige a paginação da consulta Comercial para percorrer vendas por identificador estável e incluir o dia final completo do período.
+- Evita o piscar do calendário ao trocar o dia e exibe retorno de carregamento durante ações e consultas.
+- Trata falhas na leitura dos componentes financeiros sem transformar valores indisponíveis em zero.
+- Mantém a leitura de componentes permitidos e a extração de informações.
 
-## Ajustes desta versão
+## Publicação
 
-- Restaura a consulta SQL e a paginação de vendas usadas na versão 13.9.
-- Preserva as funcionalidades comerciais e demais recursos implantados depois da 13.9.
-- Isola a leitura opcional dos componentes financeiros em um savepoint para que uma falha nessa consulta não aborte a leitura das vendas.
-- Atualiza a versão do projeto e deste README para 14.0.6.
+1. Descompacte este arquivo.
+2. Envie o conteúdo para a raiz do repositório GitHub conectado ao projeto Vercel e faça o commit.
+3. Acompanhe o deploy **Preview** no Vercel para continuar os testes.
+4. Confirme no portal que aparecem o Modo Reunião e as telas atualizadas de resultados.
 
-## Banco de dados
+## Configuração
 
-A apuração comercial usa a conexão `COMERCIAL_DATABASE_URL` no ambiente de publicação e a função de sessão do banco Rotina para autenticar o usuário. O botão de verificação de conexão confirma a visibilidade básica das tabelas, mas não substitui a validação da consulta comercial completa.
+As variáveis de ambiente da Rotina e do banco Comercial permanecem configuradas no Vercel. Para testes, mantenha-as no ambiente **Preview**. Não inclua senhas, chaves ou URLs secretas no GitHub.
 
-As funções e tabelas de campanhas JSON continuam dependendo da migração `database/V14_0_1_Campanhas_JSON_Rotina.sql` no Supabase da Rotina. Aplique-a uma única vez no banco da Rotina. **Não execute essa migração no banco Comercial.**
+As permissões de leitura Comercial já foram confirmadas no banco pelos resultados apresentados. Este pacote não contém arquivos SQL; não é necessário executar SQL para instalar os arquivos desta versão.
 
-## Validação
+## Conteúdo
 
-Requer Node.js 22 ou superior.
-
-```sh
-npm run build
-npm test
-```
-
-O build e os testes locais não acessam o Supabase de produção. A conexão real depende das variáveis de ambiente e permissões configuradas na Vercel.
+Inclui o código-fonte, os arquivos da aplicação pronta (`dist`), recursos públicos, API, scripts, configurações e testes. Não inclui APK, credenciais ou arquivos SQL.

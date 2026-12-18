@@ -1,0 +1,11 @@
+const fs=require('node:fs'),path=require('node:path');
+const root=path.join(__dirname,'..'),read=p=>fs.readFileSync(path.join(root,p),'utf8');
+const modules=['sale-eligibility','finance-v13','rotina-server','financial-policy','cartucho-comercial','automatic-review','homologation','journey-v139','commercial-access'];
+let bundle='window.__previewRequire=(()=>{const cache={},fns={'+modules.map(m=>JSON.stringify('./'+m+'.cjs')+':(require,module,exports)=>{\n'+read('lib/'+m+'.cjs')+'\n}').join(',')+'};function require(p){if(p==="node:crypto")return {createHash:()=>{let s="";return{update(x){s+=String(x);return this},digest(){let n=2166136261;for(const c of s)n=Math.imul(n^c.charCodeAt(0),16777619);return (n>>>0).toString(16).padStart(8,"0").repeat(8)}}}};if(!cache[p]){const m=cache[p]={exports:{}};fns[p](require,m,m.exports)}return cache[p].exports}return require})();';
+let h=read('dist/index.html');
+h=h.replace(/<script\b[^>]*\bsrc="https?:[^"]+"[^>]*>\s*<\/script>/gi,'').replace(/<script src="\/assets\/v139\/views.js"><\/script>/,()=>'<script>'+read('public-assets/assets/v139/views.js').replace(/<\/script/gi,'<\\/script')+'</script>');
+h=h.replace(/<meta[^>]*http-equiv="Content-Security-Policy"[^>]*>/ig,'').replace(/<head>/i,'<head><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'; style-src \'unsafe-inline\'; img-src data: blob:; font-src data:; frame-src data: blob:; connect-src \'none\'; form-action \'none\'">');
+const assets={};for(const f of fs.readdirSync(path.join(root,'public-assets/assets'),{recursive:true})){const p=path.join(root,'public-assets/assets',f),ex=path.extname(f);if(!fs.statSync(p).isFile()||!['.png','.webp','.svg','.jpg'].includes(ex))continue;assets['assets/'+f]='data:'+({'.png':'image/png','.webp':'image/webp','.svg':'image/svg+xml','.jpg':'image/jpeg'})[ex]+';base64,'+fs.readFileSync(p).toString('base64')}
+h=h.replace("function imageUrl(path){","function imageUrl(path){if(window.__demoAssets?.[path])return window.__demoAssets[path];");
+const bodyEnd=h.lastIndexOf('</body>');h=h.slice(0,bodyEnd)+'<script>window.__demoAssets='+JSON.stringify(assets)+';'+bundle+'\n'+read('scripts/preview-adapter.js').replace(/<\/script/gi,'<\\/script')+'</script>'+h.slice(bodyEnd);
+fs.writeFileSync(path.join(root,'../out/03_Portal_13_9_Previa_Local.html'),h);
