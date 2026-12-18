@@ -10,7 +10,7 @@ const {review}=require('../lib/automatic-review.cjs');
 const {readPolicy,writePolicy,decisionFor,initialCaptors}=require('../lib/financial-policy.cjs');
 const {inspect}=require('../scripts/audit-live.cjs');
 const {readCommercialBranches}=require('../lib/commercial-pages.cjs');
-const {unlinkedSaleUsers,rpc,scopeFor,scopedReview,scopedLedger,adjustmentOriginal,sourceFingerprint,validateChanges,withAdjustments}=require('../lib/commercial-access.cjs');
+const {unlinkedSaleUsers,automaticBindingAssignments,rpc,scopeFor,scopedReview,scopedLedger,adjustmentOriginal,sourceFingerprint,validateChanges,withAdjustments}=require('../lib/commercial-access.cjs');
 module.exports=async(req,res)=>{
  res.setHeader('Cache-Control','private, no-store');
  if(!['GET','POST'].includes(req.method))return res.status(405).json({status:'method_not_allowed'});
@@ -46,6 +46,13 @@ module.exports=async(req,res)=>{
  }
  if(req.method==='GET'&&(req.query.from!==undefined||req.query.to!==undefined))return res.status(200).json({status:'preview_not_official',...data,manager_role:manager});
  if(req.method==='GET'&&req.query.view==='unlinked'){if(manager!=='Administrador')return res.status(403).json({status:'forbidden'});stage='user_bindings';const vinculos=await rpc(process.env,token,'v13_resultados_vinculos_listar');if(!Array.isArray(vinculos))throw Error('bindings');const unlinked=unlinkedSaleUsers(data.ledger,vinculos).map(x=>({...x,sales:data.ledger.filter(z=>z.counted&&z.unit===x.unit&&[z.issuer,z.promoter].includes(x.name)).map(z=>({id:z.id,number:z.number,date:z.date,mode:z.mode,issuer:z.issuer,promoter:z.promoter,revision:z.decisionRevision,eligible:!!z.financial}))}));return res.status(200).json({manager_role:manager,vinculos,unlinked,commercialBranches:data.commercialBranches,commercialAgents:data.commercialAgents,fingerprint:sourceFingerprint(data),policy_writes_ready:data.policy_writes_ready});}
+ if(req.method==='POST'&&req.body?.action==='auto-bindings'){
+  if(manager!=='Administrador')return res.status(403).json({status:'forbidden'});
+  stage='user_bindings';const vinculos=await rpc(process.env,token,'v13_resultados_vinculos_listar');if(!Array.isArray(vinculos))throw Error('bindings');
+  const missing=unlinkedSaleUsers(data.ledger,vinculos),assignments=automaticBindingAssignments(data.ledger,vinculos);
+  let saved=0;for(const b of assignments){await rpc(process.env,token,'v13_resultados_vinculo_salvar',{p_user_id:b.user_id,p_unidade:b.unidade,p_agente:b.agente,p_ativo:true});saved++;}
+  return res.status(200).json({status:'saved',linked:saved,skipped:missing.length-saved});
+ }
  stage='commercial_adjustments';data.manager_role=manager;const fingerprint=sourceFingerprint(data);data.fingerprint=fingerprint;
  // Writes are authorized server-side and persisted exclusively in Rotina.
  if(req.method==='POST'&&req.body?.action==='cartucho-save'){
