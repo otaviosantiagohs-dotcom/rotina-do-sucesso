@@ -1,7 +1,7 @@
 {
   "name": "portal-unificado-agente",
   "private": true,
-  "version": "13.9.2",
+  "version": "13.9.3",
   "scripts": {
     "build": "node scripts/build.cjs",
     "start": "node scripts/serve.cjs",
