@@ -9710,8 +9710,8 @@ async function meetingRequest(ym,range=null){
 function openV139Meeting(ctx,ym=from.slice(0,7)){
  if(user()?.role!=='performance'||!window.RDSV139)return;
  const parent=root.querySelector('.bi-modal');const modal=document.createElement('div');modal.className='v139-meeting-modal';modal.setAttribute('role','dialog');modal.setAttribute('aria-modal','true');modal.setAttribute('aria-label','Modo Reunião');
- const host=document.createElement('div');modal.append(host);root.append(modal);
- const oldOverflow=document.body.style.overflow;document.body.style.overflow='hidden';const close=()=>{modal.remove();document.body.style.overflow=oldOverflow;parent?.querySelector('[data-v139-meeting]')?.focus()};
+ const host=document.createElement('div');modal.append(host);document.body.append(modal);
+ const oldOverflow=document.body.style.overflow;modal.style.zIndex='2147483000';document.body.style.overflow='hidden';const close=()=>{modal.remove();document.body.style.overflow=oldOverflow;parent?.querySelector('[data-v139-meeting]')?.focus()};
  modal.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();close()}});
  window.RDSV139.mountMeeting(host,{ctx,initial:ym,close,openAgent:(agent,m)=>openV139Meeting({kind:'agent',unit:ctx.unit,agent},m),
  load:async(m,context)=>{
