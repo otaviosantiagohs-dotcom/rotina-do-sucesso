@@ -3,7 +3,7 @@ const http=require('node:http'),fs=require('node:fs'),path=require('node:path');
 const root=path.join(__dirname,'..','dist');
 const headers=require('../vercel.json').headers[0].headers;
 const api=new Map(['commercial-preview','commercial-status','admin-users','contact-extraction'].map(name=>['/api/'+name,require('../api/'+name+'.js')]));
-const types={'.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.html':'text/html; charset=utf-8','.png':'image/png','.svg':'image/svg+xml','.webp':'image/webp','.webmanifest':'application/manifest+json'};
+const types={'.html':'text/html; charset=utf-8','.png':'image/png','.svg':'image/svg+xml','.webp':'image/webp','.webmanifest':'application/manifest+json'};
 const files=new Map(fs.readdirSync(root,{recursive:true}).filter(f=>types[path.extname(f)]).map(f=>['/'+f.split(path.sep).join('/'),f]));
 files.set('/','index.html');
 if(!fs.existsSync(path.join(root,'index.html')))throw Error('Execute npm run build.');

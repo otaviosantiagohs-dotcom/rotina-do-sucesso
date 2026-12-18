@@ -1,33 +1,31 @@
-# Portal Unificado do Agente — V13.9.5
+# Portal Unificado do Agente — Grupo SOS
 
-**Pacote para homologação · 18/12/2026**
+**Versão 14.0.1**
 
-## Publicação
+## Correções desta versão
 
-1. Envie o conteúdo de `02_Portal_13_9_4_GitHub.zip` para a raiz da branch de homologação.
-2. Preserve as variáveis existentes; o Vercel executa `npm run build`.
-3. Aplique `V13_9_5_Campanhas_JSON_Rotina.sql` no Supabase da Rotina antes de usar a importação/ocultação de campanhas JSON. Não execute no banco Comercial. Mantenha também as migrações Rotina anteriores que já estavam aplicadas.
-4. Promova para `main` somente depois da homologação.
+- Corrige a comunicação entre a página principal e os painéis Ao Vivo e Campanhas, que são carregados em iframes com origem isolada.
+- Restaura o recebimento de dados, filtros e atualização do painel Ao Vivo.
+- Calcula o lead time usando a data de início do serviço ou, quando ela não existe, a primeira data válida de partida do roteiro. Datas `DD/MM/AAAA` são convertidas antes do cálculo. O painel informa quando a fonte realmente não tem datas de viagem.
+- Deixa de descartar vendas elegíveis apenas porque o promotor está vazio, quando o emissor identifica o responsável comercial.
+- Vincula automaticamente nomes com correspondência única na lista de usuários. Nomes ambíguos ou usuários ativos em outra unidade continuam aguardando conferência; o vínculo de origem não é substituído.
+- No cadastro rápido, exige a seleção da patente (Tenente, Aspirante ou Captador).
+- Reativa a importação de campanhas por JSON e a opção de ocultar/exibir campanhas para Administrador/Performer.
+- Remove o botão independente “Captadores” da gestão de usuários; as configurações de captação continuam disponíveis no fluxo próprio.
 
-## Ajustes desta versão
+## Banco de dados
 
-- A faixa atual de premiação aparece no Modo Reunião do agente.
-- A tela de reunião do agente informa atingimento da meta, base atual, meta e margem; a tela de loja destaca a base de atingimento da meta sem chamar a mesma base de produção líquida.
-- A margem de loja é calculada com os dados de lucro líquido e tarifa disponíveis. A análise usa 25% como referência e informa se o resultado está acima ou abaixo dela.
-- Os destaques de reunião mudam conforme margem, atingimento, vendas, comparação e Over Plus. O botão de gatilho gera perguntas ligadas aos dados disponíveis. O gerador combina sete dimensões com 12 opções cada, permitindo mais de 35 milhões de combinações teóricas; as perguntas usam o resultado real e não afirmam ganhos que não foram calculados.
-- A missão individual propõe uma venda adicional e apresenta uma estimativa baseada na média de premiação observada. A missão da loja calcula a base de atingimento diária necessária conforme o saldo e os dias restantes.
-- O seletor de mês de comissão mantém projeções pela competência completa, independentemente do intervalo de visualização.
-- Administrador/Performer podem importar e ocultar configurações de campanha JSON; a configuração é persistida por funções protegidas no banco Rotina. O JSON da campanha de exemplo é entregue separadamente e não faz parte do ZIP da ferramenta.
-- Ao clicar em Vincular, o sistema tenta associar automaticamente um usuário existente com nome compatível e correspondência única. Sem correspondência única, oferece busca manual alfabética; o cadastro rápido permite escolher Tenente, Aspirante ou Captador.
-- Preserva as regras de captação, emissor, intercâmbio e classificação de vendas já existentes.
+O cadastro e a visibilidade de campanhas JSON usam funções no **Supabase da Rotina de Sucesso**. A migração correspondente está em `database/V14_0_1_Campanhas_JSON_Rotina.sql` e também é fornecida separadamente. Aplicar uma única vez no banco da Rotina. **Não executar no banco Comercial.**
 
-## Publicação
+A importação JSON permanece um arquivo selecionado pelo administrador; nenhum arquivo de campanha de exemplo é incluído neste pacote.
 
-1. Envie o conteúdo de `02_Portal_13_9_5_GitHub.zip` para a raiz da branch de homologação.
-2. Preserve as variáveis existentes; o Vercel executa `npm run build`.
-3. Antes de importar/ocultar campanhas JSON, aplique `V13_9_5_Campanhas_JSON_Rotina.sql` no Supabase da Rotina. Não execute essa migração no banco Comercial.
-4. Mantenha as migrações da Rotina já aplicadas. Promova para `main` depois da homologação.
+## Build e validação local
 
-## Verificação
+Requer Node.js 22 ou superior.
 
-A versão atualiza o README, adiciona uma migração SQL para persistir campanhas JSON e mantém o vínculo automático por correspondência exata compatível; o cadastro rápido permite escolher a patente. O build local foi executado. Sem as variáveis de integração, o build local mantém o login bloqueado; o build de publicação precisa usar as variáveis já configuradas no Vercel. A consulta aos bancos reais e a gravação de vínculos/decisões devem ser confirmadas na homologação; a migração deve ser aplicada na homologação antes de usar as novas funções JSON; nenhum banco foi alterado por esta entrega.
+```sh
+npm run build
+npm test
+```
+
+O build local sem credenciais valida o pacote, mas não consulta os bancos conectados nem publica a aplicação. A publicação requer as variáveis de ambiente já usadas no projeto Vercel/Supabase.

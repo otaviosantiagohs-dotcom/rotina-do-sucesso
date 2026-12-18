@@ -663,9 +663,8 @@ return async function handler(req, res) {
 
     if (action === 'create' || action === 'quickCreate') {
       const quick=action==='quickCreate';
-      const u = quick?{username:body.username,password:'1234',companyId:body.companyId,unitId:body.unitId,role:'colaborador',careerRank:body.careerRank||'tenente',active:true,firstAccessCompleted:false}:body.user || {};
+      const u = quick?{username:body.username,password:'1234',companyId:body.companyId,unitId:body.unitId,role:'colaborador',careerRank:'tenente',active:true,firstAccessCompleted:false}:body.user || {};
       if(quick&&(!u.companyId||!u.unitId))return json(res,400,{code:'ORG_REQUIRED',message:'Unidade e empresa precisam estar vinculadas.'});
-      if(quick&&!['tenente','aspirante','captador'].includes(String(u.careerRank).toLowerCase()))return json(res,400,{code:'INVALID_CAREER_RANK',message:'Selecione a patente Tenente, Aspirante ou Captador.'});
       const username = String(u.username || '').trim().toLowerCase();
       const password = String(u.password || '');
       const role = normalizeRole(u.role);

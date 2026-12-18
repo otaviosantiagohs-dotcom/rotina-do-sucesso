@@ -2,7 +2,8 @@ const fs=require('node:fs'); const path=require('node:path');
 // Production and Preview use the same configuration and authentication checks.
 const url=process.env.ROTINA_SUPABASE_URL||''; const key=process.env.ROTINA_SUPABASE_PUBLISHABLE_KEY||'';
 // Remote builds fail closed if configuration is missing; local source checks still work.
-if(process.env.VERCEL_ENV&&(!url||!key||!process.env.COMERCIAL_DATABASE_URL||!process.env.SUPABASE_CA_PEM))throw Error('Configure as quatro variáveis de integração no ambiente Vercel antes da publicação.');
+if(process.env.VERCEL_ENV&&(!url||!key||!process.env.COMERCIAL_DATABASE_URL||!process.env.SUPABASE_CA_PEM||!(process.env.ROTINA_SUPABASE_SECRET_KEY||process.env.SUPABASE_SECRET_KEY||process.env.SUPABASE_SERVICE_ROLE_KEY)))throw Error('Configure as variáveis de integração no ambiente Vercel antes da publicação.');
+if(process.env.VERCEL_ENV) require('../lib/rotina-server.cjs').serverKey(process.env);
 let origin='';
 if(url||key){if(!url||!key)throw Error('Configure URL e publishable da Rotina juntas.');const u=new URL(url);if(u.protocol!=='https:'||! /^[a-z0-9-]+\.supabase\.co$/.test(u.hostname)||u.pathname!=='/'||u.search||u.hash||u.username||u.password||u.port)throw Error('Use a URL HTTPS padrão do projeto Supabase.');origin=u.origin;
 let valid=/^sb_publishable_[A-Za-z0-9_-]+$/.test(key);if(!valid){try{valid=/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(key)&&JSON.parse(Buffer.from(key.split('.')[1],'base64url')).role==='anon'}catch{}}

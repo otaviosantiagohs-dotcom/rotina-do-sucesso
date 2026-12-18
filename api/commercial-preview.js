@@ -2,7 +2,6 @@
 const {verifySession}=require('./commercial-status');
 const {readAgentHomes,withExternalTransactions}=require('../lib/agent-presence.cjs');
 const {managerRole,commercialPeriod}=require('../lib/homologation.cjs');
-const {dateRange,journey}=require('../lib/journey-v139.cjs');
 const {loadCommercialCartucho}=require('../lib/cartucho-comercial.cjs');
 const {readCartuchoOverride,validateCartucho}=require('../lib/cartucho-editor.cjs');
 const {summarizeCartucho}=require('../lib/cartucho-comercial.cjs');
@@ -15,7 +14,7 @@ module.exports=async(req,res)=>{
  res.setHeader('Cache-Control','private, no-store');
  if(!['GET','POST'].includes(req.method))return res.status(405).json({status:'method_not_allowed'});
  const token=/^Bearer ([A-Za-z0-9_.-]+)$/.exec(req.headers.authorization||'')?.[1];if(!token)return res.status(401).json({status:'unauthorized'});
- let dates;try{if(req.method==='POST'&&(req.query.from!==undefined||req.query.to!==undefined))throw Error('partial write');dates=dateRange(req.query.month,req.query.from,req.query.to)}catch{return res.status(400).json({status:'invalid_month'})}
+ let dates;try{dates=commercialPeriod(req.query.month)}catch{return res.status(400).json({status:'invalid_month'})}
  let sql,stage='session';
  try{
  const profile=await verifySession(token);if(!profile)return res.status(401).json({status:'unauthorized'});
@@ -32,9 +31,8 @@ module.exports=async(req,res)=>{
  const dsn=process.env.COMERCIAL_DATABASE_URL,u=new URL(dsn);if(u.protocol!=='postgresql:'||!u.username.startsWith('portal_comercial.')||!u.hostname.endsWith('.pooler.supabase.com')||u.pathname!=='/postgres'||!u.password||u.search||u.hash)throw Error('config');
  const ca=process.env.SUPABASE_CA_PEM;sql=require('postgres')(dsn,{ssl:{rejectUnauthorized:true,servername:u.hostname,...(ca?{ca}:{})},max:1,prepare:false,connect_timeout:10});
  const data=await sql.begin('isolation level repeatable read read only',async tx=>{await tx`set local statement_timeout='45s'`;const [r]=await tx`select current_user as name,current_setting('transaction_read_only') as readonly`;if(r.name!=='portal_comercial'||r.readonly!=='on')throw Error('role');stage='commercial_cartucho';const source=await loadCommercialCartucho(tx,req.query.month);const {agents,targets}=edited.revision?edited:source;const cartucho=edited.revision?summarizeCartucho(req.query.month,agents,targets):source.summary;if(edited.revision)cartucho.source='Rotina — revisão '+edited.revision;stage='commercial_sales';const capture={vendas:[],componentes:[]};const branches=await readCommercialBranches(tx);const diagnostic=await inspect(tx,dates.from,dates.to,capture,branches);const ledger=[];
- stage='commercial_calculation';const revisao=review(req.query.month,capture.vendas,capture.componentes,agents,targets,branches,ledger,policy);if(revisao.totais.vendas_comerciais!==diagnostic.vendas_comerciais||revisao.totais.base!==diagnostic.base_parcial_centavos||revisao.totais.meta!==diagnostic.meta_parcial_centavos)throw Error('inconsistent totals');let projectionReview=null;const monthRange=commercialPeriod(req.query.month);if(dates.from!==monthRange.from||dates.to!==monthRange.to){const monthCapture={vendas:[],componentes:[]};await inspect(tx,monthRange.from,monthRange.to,monthCapture,branches);projectionReview=review(req.query.month,monthCapture.vendas,monthCapture.componentes,agents,targets,branches,[],policy);}return {cartucho,diagnostic,revisao,projectionReview,...(manager==='Administrador'?{cartuchoEditor:{ready:edited.ready,revision:edited.revision,agents,targets}}:{}),policy_ready:policy.ready,policy_writes_ready:policy.version===2,policy_revision:policy.revision,policy_captors:[...initialCaptors(branches),...policy.captors],...(ledger?{ledger,companies:await tx`select id::text as id,name from public.companies`,commercialAgents:agents.map(a=>({company_id:a.company_id,branch_id:a.branch_id,agent_name:a.agent_name})),commercialBranches:branches.map(b=>({unit:b.company_id+'|'+b.id,name:b.name})),branchTargets:targets.map(t=>({unit:t.company_id+'|'+t.branch_id,target:Number(require('../lib/finance-v13.cjs').cents(t.target_value))}))}: {})}});
- if(data){data.revisao.range=dates;const projections=new Map((data.projectionReview?.agentes||[]).map(a=>[a.unidade+'|'+a.nome,a]));for(const a of data.revisao.agentes){const basis=projections.get(a.unidade+'|'+a.nome)||a;a.journey=journey(basis,commercialPeriod(req.query.month),req.query.month);}}
- if(!data)return res.status(409).json({status:'cartucho_comercial_ausente'});if(manager)data.manager_role=manager;
+ stage='commercial_calculation';const revisao=review(req.query.month,capture.vendas,capture.componentes,agents,targets,branches,ledger,policy);if(revisao.totais.vendas_comerciais!==diagnostic.vendas_comerciais||revisao.totais.base!==diagnostic.base_parcial_centavos||revisao.totais.meta!==diagnostic.meta_parcial_centavos)throw Error('inconsistent totals');return {cartucho,diagnostic,revisao,...(manager==='Administrador'?{cartuchoEditor:{ready:edited.ready,revision:edited.revision,agents,targets}}:{}),policy_ready:policy.ready,policy_writes_ready:policy.version===2,policy_revision:policy.revision,policy_captors:[...initialCaptors(branches),...policy.captors],...(ledger?{ledger,companies:await tx`select id::text as id,name from public.companies`,commercialAgents:agents.map(a=>({company_id:a.company_id,branch_id:a.branch_id,agent_name:a.agent_name})),commercialBranches:branches.map(b=>({unit:b.company_id+'|'+b.id,name:b.name})),branchTargets:targets.map(t=>({unit:t.company_id+'|'+t.branch_id,target:Number(require('../lib/finance-v13.cjs').cents(t.target_value))}))}: {})}});
+ if(!data)return res.status(409).json({status:'cartucho_comercial_ausente'});
  if(scope.kind!=='manager'){
   const revisao=scopedReview(data.revisao,scope);
   if(scope.kind==='store'){
@@ -44,8 +42,6 @@ module.exports=async(req,res)=>{
   }
   return res.status(200).json({status:'preview_not_official',revisao,ledger:scopedLedger(data.ledger,scope),policy_ready:data.policy_ready,branchTargets:scope.kind==='store'?data.branchTargets.filter(t=>t.unit===scope.unit):[]});
  }
- if(req.method==='GET'&&(req.query.from!==undefined||req.query.to!==undefined))return res.status(200).json({status:'preview_not_official',...data,manager_role:manager});
- if(req.method==='GET'&&req.query.view==='unlinked'){if(manager!=='Administrador')return res.status(403).json({status:'forbidden'});stage='user_bindings';const vinculos=await rpc(process.env,token,'v13_resultados_vinculos_listar');if(!Array.isArray(vinculos))throw Error('bindings');const unlinked=unlinkedSaleUsers(data.ledger,vinculos).map(x=>({...x,sales:data.ledger.filter(z=>z.counted&&z.unit===x.unit&&[z.issuer,z.promoter].includes(x.name)).map(z=>({id:z.id,number:z.number,date:z.date,mode:z.mode,issuer:z.issuer,promoter:z.promoter,revision:z.decisionRevision,eligible:!!z.financial}))}));return res.status(200).json({manager_role:manager,vinculos,unlinked,commercialBranches:data.commercialBranches,commercialAgents:data.commercialAgents,fingerprint:sourceFingerprint(data),policy_writes_ready:data.policy_writes_ready});}
  if(req.method==='POST'&&req.body?.action==='auto-bindings'){
   if(manager!=='Administrador')return res.status(403).json({status:'forbidden'});
   stage='user_bindings';const vinculos=await rpc(process.env,token,'v13_resultados_vinculos_listar');if(!Array.isArray(vinculos))throw Error('bindings');
@@ -53,6 +49,7 @@ module.exports=async(req,res)=>{
   let saved=0;for(const b of assignments){await rpc(process.env,token,'v13_resultados_vinculo_salvar',{p_user_id:b.user_id,p_unidade:b.unidade,p_agente:b.agente,p_ativo:true});saved++;}
   return res.status(200).json({status:'saved',linked:saved,skipped:missing.length-saved});
  }
+ if(req.method==='GET'&&req.query.view==='unlinked'){if(manager!=='Administrador')return res.status(403).json({status:'forbidden'});stage='user_bindings';const vinculos=await rpc(process.env,token,'v13_resultados_vinculos_listar');if(!Array.isArray(vinculos))throw Error('bindings');const unlinked=unlinkedSaleUsers(data.ledger,vinculos).map(x=>({...x,sales:data.ledger.filter(z=>z.counted&&z.unit===x.unit&&[z.issuer,z.promoter].includes(x.name)).map(z=>({id:z.id,number:z.number,date:z.date,mode:z.mode,issuer:z.issuer,promoter:z.promoter,revision:z.decisionRevision,eligible:!!z.financial}))}));return res.status(200).json({manager_role:manager,vinculos,unlinked,commercialBranches:data.commercialBranches,commercialAgents:data.commercialAgents,fingerprint:sourceFingerprint(data),policy_writes_ready:data.policy_writes_ready});}
  stage='commercial_adjustments';data.manager_role=manager;const fingerprint=sourceFingerprint(data);data.fingerprint=fingerprint;
  // Writes are authorized server-side and persisted exclusively in Rotina.
  if(req.method==='POST'&&req.body?.action==='cartucho-save'){
@@ -91,7 +88,7 @@ module.exports=async(req,res)=>{
  await rpc(process.env,token,'v13_resultados_vinculo_salvar',{p_user_id:b.user_id,p_unidade:b.unidade??null,p_agente:b.agente??null,p_ativo:b.ativo});return res.status(200).json({status:'saved'});
  }
  let history;
- try{history=await rpc(process.env,token,'v13_resultados_concessoes',{p_competencia:dates.from});if(!Array.isArray(history))throw Error('history');}catch{if(req.method==='POST')return res.status(503).json({status:'adjustments_unavailable'});let vinculos=null;if(manager==='Administrador'){try{vinculos=await rpc(process.env,token,'v13_resultados_vinculos_listar')}catch{}}return res.status(200).json({status:'preview_not_official',...data,manager_role:manager,vinculos,adjustments_ready:false});}
+ try{history=await rpc(process.env,token,'v13_resultados_concessoes',{p_competencia:dates.from});if(!Array.isArray(history))throw Error('history');}catch{if(req.method==='POST')return res.status(503).json({status:'adjustments_unavailable'});let vinculos=null;if(manager==='Administrador'){try{vinculos=await rpc(process.env,token,'v13_resultados_vinculos_listar')}catch{}}return res.status(200).json({status:'preview_not_official',...data,vinculos,adjustments_ready:false});}
  if(req.method==='POST'){
  const b=req.body;if(!b||typeof b!=='object'||Array.isArray(b)||typeof b.agente!=='string'||typeof b.unidade!=='string'||!Number.isSafeInteger(b.revisao)||b.revisao<0||!validateChanges(b.alteracoes)||typeof b.justificativa!=='string'||!b.justificativa.trim()||b.justificativa.trim().length>4000)return res.status(400).json({status:'invalid_adjustment'});
  if(b.fingerprint!==fingerprint)return res.status(409).json({status:'source_changed'});
