@@ -1,31 +1,24 @@
-# Portal Unificado do Agente — versão 14.0.8
+# Portal Unificado do Agente — versão 14.0.9
 
-Pacote completo para substituir os arquivos do repositório GitHub conectado ao Vercel.
+Pacote de atualização para a raiz do repositório GitHub conectado ao Vercel.
 
-## O que esta versão preserva e corrige
+## Correção do login
 
-- Restaura e preserva o **Modo Reunião final**, com Próxima Ação, agenda de retorno e acesso a partir das visões de loja e agente.
-- No Modo Reunião, prioriza atingimento da meta: calcula a base que falta, a base necessária por dia até o fechamento, a média de base elegível por venda e a estimativa de vendas por dia. A próxima faixa de premiação aparece como informação complementar.
-- Varia os insights conforme atingimento, margem e cenário, com mais de um milhão de combinações possíveis de condução.
-- Mantém a conexão autenticada ao banco Comercial separado do banco da Rotina.
-- Corrige a paginação da consulta Comercial para percorrer vendas por identificador estável e incluir o dia final completo do período.
-- Evita o piscar do calendário ao trocar o dia e exibe retorno de carregamento durante ações e consultas.
-- Trata falhas na leitura dos componentes financeiros sem transformar valores indisponíveis em zero.
-- Mantém a leitura de componentes permitidos e a extração de informações.
+- O perfil é localizado primeiro com os campos essenciais de identidade e acesso. Campos opcionais de carreira e cadastro são carregados separadamente e não bloqueiam a entrada se ainda não existirem no Supabase da Rotina.
+- O formulário identifica falhas de configuração e encerra tentativas que ultrapassem 15 segundos, sem deixar a tela presa em “Validando acesso”.
+- O build foi ajustado para nunca publicar uma tela de login sem as credenciais públicas do projeto da Rotina.
+- O pacote não leva `dist` pré-gerado. O Vercel compila o código-fonte e cria o `dist` já com as variáveis do Preview, evitando publicar arquivos estáticos antigos sem configuração.
+- Preserva o Modo Reunião final e as demais funções da versão 14.0.8.
 
-## Publicação
+## Como atualizar no Preview
 
-1. Descompacte este arquivo.
-2. Envie o conteúdo para a raiz do repositório GitHub conectado ao projeto Vercel e faça o commit.
-3. Acompanhe o deploy **Preview** no Vercel para continuar os testes.
-4. Confirme no portal que aparecem o Modo Reunião e as telas atualizadas de resultados.
+1. Descompacte o ZIP e envie o conteúdo para a raiz do repositório GitHub conectado ao projeto Vercel.
+2. Faça o commit e acompanhe o deploy **Preview**.
+3. No Vercel, confirme as variáveis no ambiente **Preview**: `ROTINA_SUPABASE_URL` e `ROTINA_SUPABASE_PUBLISHABLE_KEY` precisam apontar para o projeto Supabase da Rotina.
+4. Para compilar as demais integrações já presentes no portal, também devem permanecer no Preview `COMERCIAL_DATABASE_URL`, `SUPABASE_CA_PEM` e uma chave administrativa de servidor (`ROTINA_SUPABASE_SECRET_KEY` ou a variável equivalente já configurada). Essas credenciais ficam somente no Vercel, nunca no GitHub.
 
-## Configuração
+Se as variáveis da Rotina estiverem ausentes, o build para com uma mensagem clara em vez de publicar um login que não autentica. Não execute SQL para esta correção. O banco Comercial continua separado do banco da Rotina.
 
-As variáveis de ambiente da Rotina e do banco Comercial permanecem configuradas no Vercel. Para testes, mantenha-as no ambiente **Preview**. Não inclua senhas, chaves ou URLs secretas no GitHub.
+## O que há no ZIP
 
-As permissões de leitura Comercial já foram confirmadas no banco pelos resultados apresentados. Este pacote não contém arquivos SQL; não é necessário executar SQL para instalar os arquivos desta versão.
-
-## Conteúdo
-
-Inclui o código-fonte, os arquivos da aplicação pronta (`dist`), recursos públicos, API, scripts, configurações e testes. Não inclui APK, credenciais ou arquivos SQL.
+Código-fonte, API, arquivos públicos, configuração Vercel, scripts, testes e este README. O Vercel gera `dist` durante o build. Não inclui APK nem arquivos SQL.

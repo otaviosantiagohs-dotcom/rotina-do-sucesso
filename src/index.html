@@ -7,7 +7,7 @@
 <meta name="rotina-supabase-publishable-key" content="">
 <meta content="default-src 'self'; object-src 'none'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'none'; frame-src 'self' data: blob:; font-src 'self' data:; form-action 'none'; base-uri 'none'" http-equiv="Content-Security-Policy"/><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
 <meta charset="utf-8"/><meta content="#050608" name="theme-color"><meta content="dark light" name="color-scheme"/><meta content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1" name="viewport"/>
-<title>Portal Unificado do Agente | Grupo SOS — V14.0.8</title>
+<title>Portal Unificado do Agente | Grupo SOS — V14.0.9</title>
 <script>/* V9 — tema aplicado antes da pintura (evita piscar) */(function(){var t='dark';try{var s=localStorage.getItem('rds-theme');if(s==='light'||s==='dark')t=s}catch(e){}document.documentElement.setAttribute('data-theme',t);var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',t==='light'?'#f2f0ec':'#050608')})();</script>
 <style>
 :root{--bg:#0b0e12;--panel:#12171d;--panel2:#171d24;--line:#27303a;--text:#f5f7fa;--muted:#8d98a5;--red:#e43b32;--green:#61d394;--amber:#e9b45d}
@@ -4694,43 +4694,73 @@ function technicalEmailForUsername(username){
   return `${login}@rotina.internal`;
 }
 async function fetchAuthenticatedProfile(authUser){
-  const {data:profile,error}=await supabaseClient
+  // Keep login dependent only on the stable identity/access fields. Profile
+  // metadata was extended over time and must not block authentication in an
+  // older schema.
+  const {data:profile,error}=await withAuthTimeout(supabaseClient
     .from('profiles')
-    .select('user_id,username,first_name,last_name,role,career_rank,aspirant_started_at,promoted_to_tenente_at,company_id,unit_id,active,first_access_completed,must_change_password,last_access_at')
+    .select('user_id,username,role,active')
     .eq('user_id',authUser.id)
-    .single();
-  if(error||!profile)return null;
+    .single(),'leitura do perfil');
+  if(error||!profile){
+    const e=new Error(error?.message||'Perfil não encontrado para este usuário.');
+    e.code=error?.code==='PGRST116'?'PROFILE_NOT_FOUND':'PROFILE_READ_FAILED';
+    throw e;
+  }
 
+  let details={};
+  try{
+    const {data}=await withAuthTimeout(supabaseClient.from('profiles')
+      .select('first_name,last_name,company_id,unit_id,first_access_completed,must_change_password,last_access_at,career_rank,aspirant_started_at,promoted_to_tenente_at')
+      .eq('user_id',authUser.id).maybeSingle(),'leitura dos dados de carreira');
+    details=data||{};
+  }catch(err){console.warn('Metadados complementares do perfil indisponíveis; login preservado.',err)}
+
+  const completeProfile={...profile,...details};
   let companyName='',unitName='';
-  if(profile.company_id){
-    const {data:company}=await supabaseClient.from('companies').select('name').eq('id',profile.company_id).maybeSingle();
+  if(completeProfile.company_id){
+    const {data:company}=await supabaseClient.from('companies').select('name').eq('id',completeProfile.company_id).maybeSingle();
     companyName=company?.name||'';
   }
-  if(profile.unit_id){
-    const {data:unit}=await supabaseClient.from('units').select('name,short_code').eq('id',profile.unit_id).maybeSingle();
+  if(completeProfile.unit_id){
+    const {data:unit}=await supabaseClient.from('units').select('name,short_code').eq('id',completeProfile.unit_id).maybeSingle();
     unitName=unit?.name||'';
   }
 
   return {
     id:profile.user_id,
     username:profile.username,
-    firstName:profile.first_name||'',
-    lastName:profile.last_name||'',
+    firstName:completeProfile.first_name||'',
+    lastName:completeProfile.last_name||'',
     role:profile.role,
-    careerRank:profile.career_rank||null,
-    aspirantStartedAt:profile.aspirant_started_at||null,
-    promotedToTenenteAt:profile.promoted_to_tenente_at||null,
+    careerRank:completeProfile.career_rank||null,
+    aspirantStartedAt:completeProfile.aspirant_started_at||null,
+    promotedToTenenteAt:completeProfile.promoted_to_tenente_at||null,
     company:companyName,
     unit:unitName,
     active:profile.active===true,
-    profileComplete:profile.first_access_completed===true,
-    mustChangePassword:profile.must_change_password===true,
-    lastLogin:profile.last_access_at||null,
+    profileComplete:completeProfile.first_access_completed===true,
+    mustChangePassword:completeProfile.must_change_password===true,
+    lastLogin:completeProfile.last_access_at||null,
     authUserId:authUser.id,
-    companyId:profile.company_id||null,
-    unitId:profile.unit_id||null,
+    companyId:completeProfile.company_id||null,
+    unitId:completeProfile.unit_id||null,
     source:'supabase'
   };
+}
+
+async function withAuthTimeout(promise,stage,timeoutMs=15000){
+  let timer;
+  try{
+    return await Promise.race([
+      promise,
+      new Promise((_,reject)=>{timer=setTimeout(()=>{
+        const error=new Error(`Tempo esgotado durante ${stage}. Confira a conexão com o Supabase da Rotina e tente novamente.`);
+        error.code='AUTH_TIMEOUT';
+        reject(error);
+      },timeoutMs)})
+    ]);
+  }finally{clearTimeout(timer)}
 }
 
 function authPasswordFromUserInput(value){
@@ -4742,18 +4772,18 @@ async function signInWithUserPassword(email,password){
   const raw=String(password??'');
   const primary=authPasswordFromUserInput(raw);
 
-  let result=await supabaseClient.auth.signInWithPassword({
+  let result=await withAuthTimeout(supabaseClient.auth.signInWithPassword({
     email,
     password:primary
-  });
+  }),'validação do usuário');
 
   // Compatibilidade: se já existir algum usuário antigo com PIN cru de
   // 4 dígitos no Auth, tenta o valor original uma única vez.
   if(result.error&&/^\d{4}$/.test(raw)&&primary!==raw){
-    result=await supabaseClient.auth.signInWithPassword({
+    result=await withAuthTimeout(supabaseClient.auth.signInWithPassword({
       email,
       password:raw
-    });
+    }),'validação do usuário');
   }
 
   return result;
@@ -4778,8 +4808,13 @@ async function authenticateReal(username,password){
     throw e;
   }
 
-  const profile=await fetchAuthenticatedProfile(data.user);
-  if(!profile||!profile.active){
+  let profile;
+  try{profile=await fetchAuthenticatedProfile(data.user)}catch(err){
+    try{await supabaseClient.auth.signOut()}catch(_){}
+    err.loginEmail=email;
+    throw err;
+  }
+  if(!profile.active){
     await supabaseClient.auth.signOut();
     const e=new Error('Perfil não encontrado ou usuário inativo.');
     e.code='PROFILE_BLOCKED';
@@ -4984,6 +5019,8 @@ $('#loginForm').addEventListener('submit',async e=>{
       $('#msg').textContent='Formato de usuário inválido.';
     }else if(err?.code==='PROFILE_BLOCKED'){
       $('#msg').textContent='Login aceito, mas o perfil está inativo ou indisponível.';
+    }else if(err?.code==='PROFILE_READ_FAILED'||err?.code==='PROFILE_NOT_FOUND'){
+      $('#msg').textContent='Senha validada, mas não foi possível localizar o perfil ativo na Rotina. Confira o cadastro e o vínculo deste usuário.';
     }else{
       const code=err?.code?` [${err.code}]`:'';
       const status=err?.status?` HTTP ${err.status}`:'';
@@ -5004,6 +5041,16 @@ $('#loginForm').addEventListener('submit',async e=>{
     if(btn){btn.disabled=false;btn.textContent='ACEITAR MISSÃO'}
   }
 });
+
+// Never leave users guessing when the Preview was built without Rotina
+// credentials or the Supabase client script did not load.
+if(!ROTINA_CONFIGURED){
+  const submit=$('#loginForm button[type="submit"]');
+  if(submit)submit.disabled=true;
+  $('#msg').textContent=!SUPABASE_URL||!SUPABASE_PUBLISHABLE_KEY
+    ?'Login indisponível: o deploy Preview foi publicado sem a URL ou a chave pública do Supabase da Rotina. Configure ROTINA_SUPABASE_URL e ROTINA_SUPABASE_PUBLISHABLE_KEY no ambiente Preview e publique novamente.'
+    :'Login indisponível: a biblioteca de autenticação do Supabase não carregou. Verifique o acesso ao CDN e recarregue a página.';
+}
 $('#logout').addEventListener('click',async()=>{try{await supabaseClient.auth.signOut()}finally{showLogin()}});
 
 function fillSelectUnits(companyEl,unitEl,allowBlank=false,blankLabel='Definir no primeiro acesso',includeInactive=false){
@@ -10896,7 +10943,7 @@ let scheduled=false;const update=()=>{if(scheduled)return;scheduled=true;setTime
 const app=$('#app');if(app)new MutationObserver(update).observe(app,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
 window.RDSContactExtraction={open,plans:()=>plans.slice(),refresh:loadPlans};setTimeout(refreshCalendar,500);
 })();
-</script><script id="rds-v124-brand-fix">(function(){const update=()=>{const brand=document.querySelector('#app .top .brand b');if(brand)brand.textContent='Portal Unificado do Agente';const splash=document.querySelector('#login h1');if(splash)splash.textContent='PORTAL UNIFICADO DO AGENTE';document.title='Portal Unificado do Agente | Grupo SOS — V14.0.8';};update();document.addEventListener('DOMContentLoaded',update);})();</script><style id="v1346-structural-css">
+</script><script id="rds-v124-brand-fix">(function(){const update=()=>{const brand=document.querySelector('#app .top .brand b');if(brand)brand.textContent='Portal Unificado do Agente';const splash=document.querySelector('#login h1');if(splash)splash.textContent='PORTAL UNIFICADO DO AGENTE';document.title='Portal Unificado do Agente | Grupo SOS — V14.0.9';};update();document.addEventListener('DOMContentLoaded',update);})();</script><style id="v1346-structural-css">
 #rdsSales .dmo-scroll,.rr-captain-table .rr-agent-table-scroll,.ex-table-scroll,.table{scrollbar-width:thin!important;scrollbar-color:#707985 var(--panel2,#161a21);-ms-overflow-style:auto!important;}
 #rdsSales .dmo-scroll::-webkit-scrollbar,.rr-captain-table .rr-agent-table-scroll::-webkit-scrollbar,.ex-table-scroll::-webkit-scrollbar,.table::-webkit-scrollbar{height:9px}
 #rdsSales .dmo-scroll::-webkit-scrollbar-thumb,.rr-agent-table-scroll::-webkit-scrollbar-thumb,.ex-table-scroll::-webkit-scrollbar-thumb,.table::-webkit-scrollbar-thumb{background:#707985;border-radius:8px;}
