@@ -1,24 +1,28 @@
-# Portal Unificado do Agente — versão 14.0.9
+# Portal Unificado do Agente — versão 14.1.0
 
-Pacote de atualização para a raiz do repositório GitHub conectado ao Vercel.
+Esta versão preserva os recursos da 14.0.8, incluindo o Modo Reunião, e corrige a transição após a autenticação. Se a senha for aceita e uma etapa de navegação ou carregamento falhar, o portal permanece aberto no perfil correspondente e apresenta a falha dentro da tela logada. Erros ao carregar dados não encerram a sessão.
 
-## Correção do login
+## Publicação pelo GitHub e Vercel Preview
 
-- O perfil é localizado primeiro com os campos essenciais de identidade e acesso. Campos opcionais de carreira e cadastro são carregados separadamente e não bloqueiam a entrada se ainda não existirem no Supabase da Rotina.
-- O formulário identifica falhas de configuração e encerra tentativas que ultrapassem 15 segundos, sem deixar a tela presa em “Validando acesso”.
-- O build foi ajustado para nunca publicar uma tela de login sem as credenciais públicas do projeto da Rotina.
-- O pacote não leva `dist` pré-gerado. O Vercel compila o código-fonte e cria o `dist` já com as variáveis do Preview, evitando publicar arquivos estáticos antigos sem configuração.
-- Preserva o Modo Reunião final e as demais funções da versão 14.0.8.
+1. Descompacte o ZIP e envie **o conteúdo da pasta** para a raiz do repositório GitHub conectado ao projeto.
+2. Faça o commit e acompanhe a implantação no ambiente **Preview** do Vercel.
+3. O Vercel deve executar `npm run build` e publicar a pasta `dist` gerada nesse processo.
+4. Confira as variáveis no ambiente **Preview** do projeto Vercel: `ROTINA_SUPABASE_URL`, `ROTINA_SUPABASE_PUBLISHABLE_KEY`, `ROTINA_SUPABASE_SECRET_KEY` (somente servidor), `COMERCIAL_DATABASE_URL` e `SUPABASE_CA_PEM`.
 
-## Como atualizar no Preview
+Não envie `dist`, APK, credenciais, `.env` ou arquivos SQL ao GitHub. O ZIP contém somente os arquivos que devem ser enviados ao repositório; os SQLs são entregues separadamente.
 
-1. Descompacte o ZIP e envie o conteúdo para a raiz do repositório GitHub conectado ao projeto Vercel.
-2. Faça o commit e acompanhe o deploy **Preview**.
-3. No Vercel, confirme as variáveis no ambiente **Preview**: `ROTINA_SUPABASE_URL` e `ROTINA_SUPABASE_PUBLISHABLE_KEY` precisam apontar para o projeto Supabase da Rotina.
-4. Para compilar as demais integrações já presentes no portal, também devem permanecer no Preview `COMERCIAL_DATABASE_URL`, `SUPABASE_CA_PEM` e uma chave administrativa de servidor (`ROTINA_SUPABASE_SECRET_KEY` ou a variável equivalente já configurada). Essas credenciais ficam somente no Vercel, nunca no GitHub.
+## SQL e bancos Supabase
 
-Se as variáveis da Rotina estiverem ausentes, o build para com uma mensagem clara em vez de publicar um login que não autentica. Não execute SQL para esta correção. O banco Comercial continua separado do banco da Rotina.
+- `V14_1_0_ROTINA.sql` é para o projeto Supabase **Rotina**. Ele adiciona a política restrita para cada usuário ler o próprio perfil e reaplica de forma idempotente as funções/tabela usadas pelo Modo Reunião e pelas origens de resultado. Faça backup e execute no SQL Editor do banco Rotina, nunca no Comercial. O script valida as estruturas esperadas e aborta se não identificar o banco.
+- Nenhum SQL novo é necessário no projeto **Comercial**: a conexão e a leitura comercial já foram confirmadas. Não execute o SQL de permissões anterior novamente para corrigir o redirecionamento do login; ele não controla a autenticação da Rotina.
 
-## O que há no ZIP
+O SQL da Rotina preserva as demais políticas de `profiles`; sua política nova libera somente a linha cujo `user_id` corresponde ao `auth.uid()` autenticado. A parte de calendário usa as funções `v139_meeting_save` e `v139_meeting_update` já adotadas pelo front-end.
 
-Código-fonte, API, arquivos públicos, configuração Vercel, scripts, testes e este README. O Vercel gera `dist` durante o build. Não inclui APK nem arquivos SQL.
+## Revisão realizada
+
+- Conferido o fluxo de autenticação, leitura de perfil, sessão restaurada, seleção de rota por perfil e submissão do formulário. Há um único listener de envio para `loginForm`.
+- Comparada a base da aplicação com a 14.0.8, que preserva as funções trabalhadas no Modo Reunião.
+- O redirecionamento agora termina antes de a tela de login ser escondida; uma falha em componentes opcionais não bloqueia a entrada.
+- O pacote não inclui SQL, APK, credenciais ou a pasta de build `dist`.
+
+Versão do código: `14.1.0`. Após o deploy Preview, confirme o login com um usuário de cada perfil disponível. A execução local não tem credenciais nem acesso ao projeto Vercel/Supabase, então o teste de autenticação real depende do Preview conectado.
