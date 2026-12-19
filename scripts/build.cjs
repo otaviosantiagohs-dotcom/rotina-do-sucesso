@@ -14,8 +14,8 @@ let html=fs.readFileSync('src/index.html','utf8');
 const legacyLogin=/#loginForm\s*\{\s*display\s*:\s*none\s*!important\s*;?\s*\}/g;
 html=html.replace(legacyLogin,'#loginForm{display:block}');
 const loginSubmitCount=(html.match(/\$\('#loginForm'\)\.addEventListener\('submit'/g)||[]).length;
-if(!/<form\b[^>]*\bid=["']loginForm["']/.test(html)||!html.includes('authenticateReal(')||!html.includes('function loginAsUser(u)')||!html.includes('id="postLoginError"')||loginSubmitCount!==1||/#loginForm\s*\{[^}]*display\s*:\s*none/i.test(html))throw Error('14.1.0: formulário, autenticação ou rota pós-login inválida; publicação interrompida.');
-console.log('14.1.0: formulário de login e rota pós-autenticação validados.');
+if(!/<form\b[^>]*\bid=["']loginForm["']/.test(html)||!html.includes('authenticateReal(')||!html.includes('function loginAsUser(u)')||!html.includes('id="postLoginError"')||!html.includes("failure.code='PROFILE_READ_DENIED'")||loginSubmitCount!==1||/#loginForm\s*\{[^}]*display\s*:\s*none/i.test(html))throw Error('14.1.1: formulário, leitura do perfil ou rota pós-login inválida; publicação interrompida.');
+console.log('14.1.1: formulário, leitura do perfil e rota pós-autenticação validados.');
 
 if(origin){html=html.replace('name="rotina-supabase-url" content=""',`name="rotina-supabase-url" content="${origin}"`).replace('name="rotina-supabase-publishable-key" content=""',`name="rotina-supabase-publishable-key" content="${key}"`).replace("connect-src 'none'",`connect-src 'self' ${origin} ${origin.replace('https:','wss:')}`).replace("img-src 'self' data: blob:",`img-src 'self' data: blob: ${origin}`)}
 fs.rmSync('dist',{recursive:true,force:true});fs.mkdirSync('dist');fs.cpSync('public-assets','dist',{recursive:true});fs.writeFileSync('dist/index.html',html);console.log(origin?'Rotina configurada no HTML; consulta Comercial depende da API autenticada e dos vínculos aprovados.':'Build sem credenciais: login bloqueado.');

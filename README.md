@@ -1,28 +1,28 @@
-# Portal Unificado do Agente — versão 14.1.0
+# Portal Unificado do Agente — versão 14.1.1
 
-Esta versão preserva os recursos da 14.0.8, incluindo o Modo Reunião, e corrige a transição após a autenticação. Se a senha for aceita e uma etapa de navegação ou carregamento falhar, o portal permanece aberto no perfil correspondente e apresenta a falha dentro da tela logada. Erros ao carregar dados não encerram a sessão.
+Esta atualização corrige o diagnóstico do login: quando a senha é aceita, mas o Supabase não permite ler o perfil em `public.profiles`, a tela informa que a consulta foi recusada e orienta a aplicar a política de acesso do projeto **Rotina**. Perfil inexistente/inativo continua sendo tratado separadamente. O restante do portal, inclusive o Modo Reunião e a conexão Comercial, foi preservado da versão 14.1.0.
 
-## Publicação pelo GitHub e Vercel Preview
+## Arquivos desta entrega
 
-1. Descompacte o ZIP e envie **o conteúdo da pasta** para a raiz do repositório GitHub conectado ao projeto.
-2. Faça o commit e acompanhe a implantação no ambiente **Preview** do Vercel.
-3. O Vercel deve executar `npm run build` e publicar a pasta `dist` gerada nesse processo.
-4. Confira as variáveis no ambiente **Preview** do projeto Vercel: `ROTINA_SUPABASE_URL`, `ROTINA_SUPABASE_PUBLISHABLE_KEY`, `ROTINA_SUPABASE_SECRET_KEY` (somente servidor), `COMERCIAL_DATABASE_URL` e `SUPABASE_CA_PEM`.
+- `Portal_14_1_1_GitHub.zip`: conteúdo para enviar à raiz do GitHub.
+- `README_14_1_1.md`: estas instruções.
+- `V14_1_1_ROTINA_LOGIN.sql`: SQL curto e exclusivo para corrigir a leitura do perfil no login.
 
-Não envie `dist`, APK, credenciais, `.env` ou arquivos SQL ao GitHub. O ZIP contém somente os arquivos que devem ser enviados ao repositório; os SQLs são entregues separadamente.
+O arquivo SQL é entregue à parte. Não o coloque no GitHub, e não o execute no Supabase Comercial.
 
-## SQL e bancos Supabase
+## Aplicar a correção
 
-- `V14_1_0_ROTINA.sql` é para o projeto Supabase **Rotina**. Ele adiciona a política restrita para cada usuário ler o próprio perfil e reaplica de forma idempotente as funções/tabela usadas pelo Modo Reunião e pelas origens de resultado. Faça backup e execute no SQL Editor do banco Rotina, nunca no Comercial. O script valida as estruturas esperadas e aborta se não identificar o banco.
-- Nenhum SQL novo é necessário no projeto **Comercial**: a conexão e a leitura comercial já foram confirmadas. Não execute o SQL de permissões anterior novamente para corrigir o redirecionamento do login; ele não controla a autenticação da Rotina.
+1. No projeto Supabase da **Rotina**, abra o SQL Editor e crie uma consulta nova.
+2. Abra `V14_1_1_ROTINA_LOGIN.sql`, copie o arquivo inteiro, cole na consulta nova e execute. A última consulta retorna `rls_ativo`, `select_concedido` e `politica_propria_criada`; as três devem ficar `true`.
+3. Substitua os arquivos do repositório pelo conteúdo do ZIP, faça commit e aguarde a implantação **Preview** no Vercel.
+4. Tente entrar novamente. Se ainda não entrar, a tela agora diferencia leitura de perfil recusada de perfil inexistente/inativo.
 
-O SQL da Rotina preserva as demais políticas de `profiles`; sua política nova libera somente a linha cujo `user_id` corresponde ao `auth.uid()` autenticado. A parte de calendário usa as funções `v139_meeting_save` e `v139_meeting_update` já adotadas pelo front-end.
+O SQL confere se está no banco da Rotina, mantém RLS ativo e autoriza cada pessoa a ler somente a própria linha de perfil. Não cria usuários, não altera senhas e não modifica o Comercial.
 
-## Revisão realizada
+## Publicação
 
-- Conferido o fluxo de autenticação, leitura de perfil, sessão restaurada, seleção de rota por perfil e submissão do formulário. Há um único listener de envio para `loginForm`.
-- Comparada a base da aplicação com a 14.0.8, que preserva as funções trabalhadas no Modo Reunião.
-- O redirecionamento agora termina antes de a tela de login ser escondida; uma falha em componentes opcionais não bloqueia a entrada.
-- O pacote não inclui SQL, APK, credenciais ou a pasta de build `dist`.
+O ZIP contém somente arquivos para o repositório: código, testes, scripts, recursos públicos, configurações e este README. Não inclui `dist`, APK, credenciais, `.env` ou arquivos SQL. O Vercel deve executar `npm run build` e publicar `dist`.
 
-Versão do código: `14.1.0`. Após o deploy Preview, confirme o login com um usuário de cada perfil disponível. A execução local não tem credenciais nem acesso ao projeto Vercel/Supabase, então o teste de autenticação real depende do Preview conectado.
+Mantenha no ambiente **Preview** do Vercel as variáveis já utilizadas pelo projeto: `ROTINA_SUPABASE_URL`, `ROTINA_SUPABASE_PUBLISHABLE_KEY`, `ROTINA_SUPABASE_SECRET_KEY` (servidor), `COMERCIAL_DATABASE_URL` e `SUPABASE_CA_PEM`.
+
+A revisão local valida o código e o build, mas não autentica contra seu projeto real; essa confirmação depende do Preview conectado às variáveis corretas.

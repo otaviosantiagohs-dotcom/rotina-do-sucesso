@@ -7,7 +7,7 @@
 <meta name="rotina-supabase-publishable-key" content="">
 <meta content="default-src 'self'; object-src 'none'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'none'; frame-src 'self' data: blob:; font-src 'self' data:; form-action 'none'; base-uri 'none'" http-equiv="Content-Security-Policy"/><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
 <meta charset="utf-8"/><meta content="#050608" name="theme-color"><meta content="dark light" name="color-scheme"/><meta content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1" name="viewport"/>
-<title>Portal Unificado do Agente | Grupo SOS — V14.1.0</title>
+<title>Portal Unificado do Agente | Grupo SOS — V14.1.1</title>
 <script>/* V9 — tema aplicado antes da pintura (evita piscar) */(function(){var t='dark';try{var s=localStorage.getItem('rds-theme');if(s==='light'||s==='dark')t=s}catch(e){}document.documentElement.setAttribute('data-theme',t);var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',t==='light'?'#f2f0ec':'#050608')})();</script>
 <style>
 :root{--bg:#0b0e12;--panel:#12171d;--panel2:#171d24;--line:#27303a;--text:#f5f7fa;--muted:#8d98a5;--red:#e43b32;--green:#61d394;--amber:#e9b45d}
@@ -4701,7 +4701,15 @@ async function fetchAuthenticatedProfile(authUser){
     .select('user_id,username,first_name,last_name,role,career_rank,aspirant_started_at,promoted_to_tenente_at,company_id,unit_id,active,first_access_completed,must_change_password,last_access_at')
     .eq('user_id',authUser.id)
     .single();
-  if(error||!profile)return null;
+  if(error){
+    const noProfile=error.code==='PGRST116'&&/0 rows|no rows/i.test(`${error.details||''} ${error.message||''}`);
+    if(noProfile)return null;
+    const failure=new Error(error.message||'Falha ao consultar public.profiles.');
+    failure.code='PROFILE_READ_DENIED';
+    failure.supabaseCode=error.code||'UNKNOWN';
+    throw failure;
+  }
+  if(!profile)return null;
 
   let companyName='',unitName='';
   if(profile.company_id){
@@ -4780,7 +4788,13 @@ async function authenticateReal(username,password){
     throw e;
   }
 
-  const profile=await fetchAuthenticatedProfile(data.user);
+  let profile;
+  try{
+    profile=await fetchAuthenticatedProfile(data.user);
+  }catch(err){
+    try{await supabaseClient.auth.signOut()}catch(_){}
+    throw err;
+  }
   if(!profile||!profile.active){
     await supabaseClient.auth.signOut();
     const e=new Error('Perfil não encontrado ou usuário inativo.');
@@ -4922,6 +4936,7 @@ async function restoreSessionAfterRefresh(){
     console.error('Falha ao restaurar sessão:',err);
     try{await supabaseClient.auth.signOut()}catch(_){}
     showLogin();
+    if(err?.code==='PROFILE_READ_DENIED')$('#msg').textContent='Sessão reconhecida, mas o perfil não pôde ser lido no banco Rotina. Execute o SQL de acesso ao próprio perfil e tente novamente.';
     return false;
   }
 }
@@ -5004,8 +5019,10 @@ $('#loginForm').addEventListener('submit',async e=>{
     console.error('Falha de autenticação:',err);
     if(err?.message==='INVALID_USERNAME'){
       $('#msg').textContent='Formato de usuário inválido.';
+    }else if(err?.code==='PROFILE_READ_DENIED'){
+      $('#msg').textContent=`Senha aceita, mas a leitura do perfil foi recusada pelo banco Rotina (${err.supabaseCode||'erro de leitura'}). Execute o SQL de acesso ao próprio perfil e tente novamente.`;
     }else if(err?.code==='PROFILE_BLOCKED'){
-      $('#msg').textContent='Login aceito, mas o perfil está inativo ou indisponível.';
+      $('#msg').textContent='Senha aceita, mas não existe perfil ativo correspondente a este usuário na Rotina. Confira o cadastro e o vínculo.';
     }else{
       const code=err?.code?` [${err.code}]`:'';
       const status=err?.status?` HTTP ${err.status}`:'';
@@ -10919,7 +10936,7 @@ let scheduled=false;const update=()=>{if(scheduled)return;scheduled=true;setTime
 const app=$('#app');if(app)new MutationObserver(update).observe(app,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
 window.RDSContactExtraction={open,plans:()=>plans.slice(),refresh:loadPlans};setTimeout(refreshCalendar,500);
 })();
-</script><script id="rds-v124-brand-fix">(function(){const update=()=>{const brand=document.querySelector('#app .top .brand b');if(brand)brand.textContent='Portal Unificado do Agente';const splash=document.querySelector('#login h1');if(splash)splash.textContent='PORTAL UNIFICADO DO AGENTE';document.title='Portal Unificado do Agente | Grupo SOS — V14.1.0';};update();document.addEventListener('DOMContentLoaded',update);})();</script><style id="v1346-structural-css">
+</script><script id="rds-v124-brand-fix">(function(){const update=()=>{const brand=document.querySelector('#app .top .brand b');if(brand)brand.textContent='Portal Unificado do Agente';const splash=document.querySelector('#login h1');if(splash)splash.textContent='PORTAL UNIFICADO DO AGENTE';document.title='Portal Unificado do Agente | Grupo SOS — V14.1.1';};update();document.addEventListener('DOMContentLoaded',update);})();</script><style id="v1346-structural-css">
 #rdsSales .dmo-scroll,.rr-captain-table .rr-agent-table-scroll,.ex-table-scroll,.table{scrollbar-width:thin!important;scrollbar-color:#707985 var(--panel2,#161a21);-ms-overflow-style:auto!important;}
 #rdsSales .dmo-scroll::-webkit-scrollbar,.rr-captain-table .rr-agent-table-scroll::-webkit-scrollbar,.ex-table-scroll::-webkit-scrollbar,.table::-webkit-scrollbar{height:9px}
 #rdsSales .dmo-scroll::-webkit-scrollbar-thumb,.rr-agent-table-scroll::-webkit-scrollbar-thumb,.ex-table-scroll::-webkit-scrollbar-thumb,.table::-webkit-scrollbar-thumb{background:#707985;border-radius:8px;}
