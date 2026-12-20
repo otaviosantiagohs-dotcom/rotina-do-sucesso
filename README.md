@@ -1,16 +1,13 @@
-# Portal Unificado do Agente — versão 14.1.17
+# Portal Unificado do Agente — versão 14.1.19
 
-## Campanha CNTACORDO
+## Campanhas configuradas por JSON
 
-- A campanha de contagem consulta ao vivo o banco Comercial, em modo somente leitura, usando o período gravado na configuração JSON.
-- Conta vendas cujo fornecedor seja `CNTACORDO`, exclui status cancelados e atribui cada emissão ao campo **emissor** da venda.
-- Exibe os 10 maiores totais e destaca os 5 primeiros; a consulta é recalculada ao abrir a campanha.
-- Performance pode selecionar um emissor. A pessoa vinculada vê seu total individual e o ranking previsto na configuração.
-- O resultado é calculado na consulta; não precisa preencher `campaign_results` manualmente e não requer SQL.
-- Campanhas anteriores, incluindo SOS Premia, continuam na consulta autenticada existente.
+Esta versão remove os parâmetros comerciais específicos da CNTACORDO do código da tela. Para campanhas do tipo `count` + `emissions`, o JSON define fornecedor/campo, responsável pela atribuição, status excluídos, limite do ranking, podium, componentes financeiros e textos das regras. O código interpreta as opções permitidas, consulta o Comercial em modo somente leitura e apresenta os resultados.
 
-## Publicação
+### Aplicar a CNTACORDO
 
-Envie o conteúdo de `Portal_14_1_17_GitHub.zip` à raiz do repositório GitHub e publique em **Preview** no Vercel. O ZIP não contém SQL, APK, `dist`, `.env` ou `node_modules`.
+1. Substitua os arquivos do GitHub pelo conteúdo de `Portal_14_1_19_GitHub.zip` e publique em **Preview** no Vercel.
+2. Na aba Campanhas do portal, importe `CNTACORDO_Campanha_Teste_v2.json`. Ele atualiza a configuração existente de código `CNTACORDO`.
+3. Abra a campanha e escolha o mês. O ranking agrupa emissões pelo campo definido no JSON (`issuer`, Emissor), aplica as exclusões configuradas e lê os componentes Over definidos no JSON.
 
-A API usa as variáveis Comerciais já exigidas pelo build e a conexão somente leitura `portal_comercial`. Se a campanha abrir com erro de conexão, revise no Preview do Vercel `COMERCIAL_DATABASE_URL` e `SUPABASE_CA_PEM`. Não execute SQL para esta versão.
+O ZIP é apenas para o repositório GitHub. O JSON é importado no próprio módulo de campanhas, não deve ser colocado na raiz do GitHub. Não há SQL nesta versão. O ZIP não contém SQL, APK, `dist`, `.env` ou `node_modules`.

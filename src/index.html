@@ -4295,7 +4295,7 @@ async function loadCampaignValidationDashboard(campaignCode){
 }
 
 
-async function loadCampaignsMine(campaignCode,targetWintourUser){
+async function loadCampaignsMine(campaignCode,targetWintourUser,targetMonth){
   const code=String(campaignCode||'').trim();
   if(!code||!currentUser||currentUser.source!=='supabase')return;
   sendCampaignMessage('rds-campaign-data',{status:'loading',campaignCode:code});
@@ -4304,16 +4304,21 @@ async function loadCampaignsMine(campaignCode,targetWintourUser){
     if(error||!data?.session?.access_token)throw Error('Sessão expirada. Entre novamente.');
     const params=new URLSearchParams({view:'results',code});
     if(targetWintourUser)params.set('wintour_user',String(targetWintourUser));
+    if(targetMonth)params.set('month',String(targetMonth));
     const response=await fetch('/api/campaigns-admin?'+params.toString(),{headers:{Authorization:'Bearer '+data.session.access_token},cache:'no-store'});
     const result=await response.json().catch(()=>({}));
     if(response.status===404||result.status==='campaign_not_found'){
       sendCampaignMessage('rds-campaign-data',{status:'unavailable',campaignCode:code});
       return;
     }
-    if(!response.ok)throw Error(result.message||'Não foi possível consultar a campanha.');
     const campaign=result.campaign||{};
-    if(result.metricType==='count_emissions'){
-      sendCampaignMessage('rds-campaign-data',{status:'emission_ranking',campaignCode:code,campaign:{code:campaign.code,name:campaign.name,cycle:campaign.cycle,startMonth:campaign.start_month,endMonth:campaign.end_month},adminMode:currentUser.role==='performance',participants:result.participants||[],selectedWintourUser:result.selectedWintourUser||null,ownWintourUser:result.ownWintourUser||null,totalCount:Number(result.totalCount||0),leaderboard:Array.isArray(result.leaderboard)?result.leaderboard:[]});
+    if(result.status==='campaign_config_invalid'||result.status==='invalid_config'){
+      sendCampaignMessage('rds-campaign-data',{status:'configuration_required',campaignCode:code});
+      return;
+    }
+    if(!response.ok)throw Error(result.message||'Não foi possível consultar a campanha.');
+    if(result.metricType==='configured_emissions'){
+      sendCampaignMessage('rds-campaign-data',{status:'emission_ranking',campaignCode:code,campaign:{code:campaign.code,name:campaign.name,cycle:campaign.cycle,startMonth:campaign.start_month,endMonth:campaign.end_month},adminMode:currentUser.role==='performance',participants:result.participants||[],selectedWintourUser:result.selectedWintourUser||null,ownWintourUser:result.ownWintourUser||null,totalCount:Number(result.totalCount||0),selectedFinancialValue:result.selectedFinancialValue==null?null:Number(result.selectedFinancialValue),leaderboard:Array.isArray(result.leaderboard)?result.leaderboard:[],selectedMonth:result.selectedMonth||null,componentsAvailable:result.componentsAvailable===true,rankingTotalValue:result.rankingTotalValue==null?null:Number(result.rankingTotalValue),campaignTotalValue:result.campaignTotalValue==null?null:Number(result.campaignTotalValue),config:result.config||{}});
       return;
     }
     if(result.status==='unlinked'){
@@ -4428,7 +4433,11 @@ window.addEventListener('message',event=>{
     return;
   }
   if(event.data?.type==='rds-campaign-user-select'){
-    loadCampaignsMine(event.data?.campaignCode,event.data?.wintourUser);
+    loadCampaignsMine(event.data?.campaignCode,event.data?.wintourUser,event.data?.month);
+    return;
+  }
+  if(event.data?.type==='rds-campaign-month-select'){
+    loadCampaignsMine(event.data?.campaignCode,event.data?.wintourUser,event.data?.month);
     return;
   }
   if(event.data?.type==='rds-campaign-validation-action'){
