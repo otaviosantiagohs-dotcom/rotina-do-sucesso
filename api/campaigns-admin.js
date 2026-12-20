@@ -28,12 +28,11 @@ module.exports=async function campaignsAdmin(req,res){
    return data;
   };
   if(req.method==='GET'){
-   const [rows,configs]=await Promise.all([
-    call('campaigns?select=code,name,cycle,start_month,end_month,active,updated_at&order=start_month.desc.nullslast'),
-    isAdmin?call('campaign_json_configs?select=code,config,visible,updated_at&order=updated_at.desc'):Promise.resolve([])
-   ]);
+   const rows=await call('campaigns?select=code,name,cycle,start_month,end_month,active,updated_at&order=start_month.desc.nullslast');
+   let configs=[],jsonConfigStatus=isAdmin?'ok':'not_admin';
+   if(isAdmin){try{configs=await call('campaign_json_configs?select=code,config,visible,updated_at&order=updated_at.desc')}catch(_){jsonConfigStatus='unavailable'}}
    const campaigns=(Array.isArray(rows)?rows:[]).filter(c=>isAdmin||c.active===true||c.code==='SOS_PREMIA_2025_2026');
-   return json(res,200,{status:'ok',campaigns,jsonConfigs:(Array.isArray(configs)?configs:[]).map(c=>({code:c.code,name:c.config?.name||c.code,cycle:c.config?.cycle||'',visible:c.visible===true,updatedAt:c.updated_at||null}))});
+   return json(res,200,{status:'ok',campaigns,jsonConfigStatus,jsonConfigs:(Array.isArray(configs)?configs:[]).map(c=>({code:c.code,name:c.config?.name||c.code,cycle:c.config?.cycle||'',visible:c.visible===true,updatedAt:c.updated_at||null}))});
   }
   const body=req.body||{};
   if(body.action==='save'){
@@ -57,6 +56,6 @@ module.exports=async function campaignsAdmin(req,res){
   return json(res,400,{status:'invalid_action'});
  }catch(e){
   console.error('Campanhas · gestão:',e?.message||e);
-  return json(res,503,{status:'campaign_management_unavailable',message:'Não foi possível concluir a operação. Confira se a tabela de configurações de campanhas foi criada no Supabase Rotina.'});
+  return json(res,503,{status:'campaign_management_unavailable',message:'Não foi possível concluir a operação. Confira se a migração de campanhas JSON foi executada no Supabase Rotina de Sucesso.'});
  }
 };
