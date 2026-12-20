@@ -1,11 +1,11 @@
-# Portal Unificado do Agente — versão 14.1.6
+# Portal Unificado do Agente — versão 14.1.9
 
-## Correção do Modo Reunião individual
+## Projeção do Modo Reunião
 
-- Corrigido o vínculo entre o nome exibido no painel e o nome do agente retornado pela apuração. O Modo Reunião agora recebe o nome canônico associado ao registro selecionado.
-- A busca individual aceita diferenças de acentuação, maiúsculas/minúsculas e espaços, mantendo a unidade como parte obrigatória da correspondência. Isso evita abrir dados de outro agente ou loja.
-- A consulta comercial e o banco de dados não foram alterados; esta correção é somente no código da aplicação. Não é necessário executar SQL.
+- A projeção usa a mesma divisão do painel geral: base acumulada ÷ dias transcorridos × dias do mês.
+- Para esta tela, a base é o **atingimento de meta** (base elegível), da loja ou do agente. A projeção exibida é o valor monetário estimado no fechamento; o percentual atual de atingimento permanece separado.
+- Mantidas as correções de login, associação de agente, campanhas e layout das versões anteriores.
 
-## Aplicar
+## Publicação
 
-Substitua os arquivos do repositório pelo conteúdo de `Portal_14_1_6_GitHub.zip`, faça commit e confira o deploy **Preview** no Vercel. O ZIP contém apenas os arquivos de publicação e configuração do projeto; não inclui `dist`, SQL, APK, credenciais, `.env` ou `node_modules`.
+Envie os arquivos do `Portal_14_1_9_GitHub.zip` ao GitHub e publique no Vercel Preview. Se a migração de campanhas ainda não foi executada, use `V14_1_7_CAMPANHAS_ROTINA.sql` no SQL Editor do Supabase **Rotina de Sucesso**, nunca no Comercial. O SQL é separado do ZIP.
