@@ -7,7 +7,7 @@
 <meta name="rotina-supabase-publishable-key" content="">
 <meta content="default-src 'self'; object-src 'none'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'none'; frame-src 'self' data: blob:; font-src 'self' data:; form-action 'none'; base-uri 'none'" http-equiv="Content-Security-Policy"/><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
 <meta charset="utf-8"/><meta content="#050608" name="theme-color"><meta content="dark light" name="color-scheme"/><meta content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1" name="viewport"/>
-<title>Portal Unificado do Agente | Grupo SOS — V14.1.1</title>
+<title>Portal Unificado do Agente | Grupo SOS — V14.1.2</title>
 <script>/* V9 — tema aplicado antes da pintura (evita piscar) */(function(){var t='dark';try{var s=localStorage.getItem('rds-theme');if(s==='light'||s==='dark')t=s}catch(e){}document.documentElement.setAttribute('data-theme',t);var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',t==='light'?'#f2f0ec':'#050608')})();</script>
 <style>
 :root{--bg:#0b0e12;--panel:#12171d;--panel2:#171d24;--line:#27303a;--text:#f5f7fa;--muted:#8d98a5;--red:#e43b32;--green:#61d394;--amber:#e9b45d}
@@ -4743,6 +4743,23 @@ async function fetchAuthenticatedProfile(authUser){
   };
 }
 
+function withLoginTimeout(promise,stage,timeoutMs=18000){
+  let timer;
+  const timeout=new Promise((_,reject)=>{
+    timer=setTimeout(()=>{
+      const error=new Error(`Tempo excedido ao ${stage}. Confira a conexão com o Supabase da Rotina e tente novamente.`);
+      error.code='LOGIN_TIMEOUT';
+      error.loginStage=stage;
+      reject(error);
+    },timeoutMs);
+  });
+  return Promise.race([Promise.resolve(promise),timeout]).finally(()=>clearTimeout(timer));
+}
+async function discardLoginSession(){
+  try{await withLoginTimeout(supabaseClient.auth.signOut(),'encerrar a sessão de login',3000)}
+  catch(err){console.warn('Limpeza da sessão incompleta excedeu o limite:',err)}
+}
+
 function authPasswordFromUserInput(value){
   const raw=String(value??'');
   return /^\d{4}$/.test(raw)?`Rds!Pin#${raw}`:raw;
@@ -4769,11 +4786,12 @@ async function signInWithUserPassword(email,password){
   return result;
 }
 
-async function authenticateReal(username,password){
+async function authenticateReal(username,password,onStage=()=>{}){
   const email=technicalEmailForUsername(username);
   if(!email)throw new Error('INVALID_USERNAME');
 
-  const {data,error}=await signInWithUserPassword(email,password);
+  onStage('VALIDANDO CREDENCIAIS...');
+  const {data,error}=await withLoginTimeout(signInWithUserPassword(email,password),'validar as credenciais');
   if(error){
     const e=new Error(error.message||'Falha de autenticação');
     e.code=error.code||'SUPABASE_AUTH_ERROR';
@@ -4788,22 +4806,26 @@ async function authenticateReal(username,password){
     throw e;
   }
 
+  onStage('CARREGANDO PERFIL...');
   let profile;
   try{
-    profile=await fetchAuthenticatedProfile(data.user);
+    profile=await withLoginTimeout(fetchAuthenticatedProfile(data.user),'carregar o perfil do usuário');
   }catch(err){
-    try{await supabaseClient.auth.signOut()}catch(_){}
+    await discardLoginSession();
     throw err;
   }
   if(!profile||!profile.active){
-    await supabaseClient.auth.signOut();
+    await discardLoginSession();
     const e=new Error('Perfil não encontrado ou usuário inativo.');
     e.code='PROFILE_BLOCKED';
     throw e;
   }
 
-  const {error:touchError}=await supabaseClient.rpc('touch_last_access');
-  if(touchError)console.warn('Não foi possível atualizar último acesso:',touchError);
+  onStage('PREPARANDO O PAINEL...');
+  try{
+    const {error:touchError}=await withLoginTimeout(supabaseClient.rpc('touch_last_access'),'atualizar o último acesso',5000);
+    if(touchError)console.warn('Não foi possível atualizar último acesso:',touchError);
+  }catch(err){console.warn('Atualização de último acesso não bloqueou o login:',err)}
   return profile;
 }
 
@@ -4842,7 +4864,7 @@ function resetDesktopIdleTimer(){
       if(desktopIdleTimer){clearTimeout(desktopIdleTimer);desktopIdleTimer=null}
       return;
     }
-    try{await supabaseClient.auth.signOut()}catch(_){}
+    await discardLoginSession();
     showLogin();
     alert('Sessão encerrada após 30 minutos de inatividade neste computador.');
   },DESKTOP_IDLE_MS);
@@ -4871,7 +4893,7 @@ async function verifyCurrentAccess(){
       || (data.unit_id||null)!==(currentUser.unitId||null);
 
     if(changed){
-      try{await supabaseClient.auth.signOut()}catch(_){}
+      await discardLoginSession();
       showLogin();
       alert('Seu acesso foi alterado ou inativado. Entre novamente para continuar.');
       return false;
@@ -4902,13 +4924,13 @@ document.addEventListener('visibilitychange',()=>{
 
 async function restoreSessionAfterRefresh(){
   try{
-    const {data:{session},error}=await supabaseClient.auth.getSession();
+    const {data:{session},error}=await withLoginTimeout(supabaseClient.auth.getSession(),'restaurar a sessão',8000);
     if(error||!session?.user)return false;
 
-    const profile=await fetchAuthenticatedProfile(session.user);
+    const profile=await withLoginTimeout(fetchAuthenticatedProfile(session.user),'carregar o perfil do usuário');
 
     if(!profile||!profile.active){
-      try{await supabaseClient.auth.signOut()}catch(_){}
+      await discardLoginSession();
       showLogin();
       return false;
     }
@@ -4916,7 +4938,7 @@ async function restoreSessionAfterRefresh(){
     loginAsUser(profile);
 
     try{
-      const {error:touchError}=await supabaseClient.rpc('touch_last_access');
+      const {error:touchError}=await withLoginTimeout(supabaseClient.rpc('touch_last_access'),'atualizar o último acesso',5000);
       if(touchError)console.warn('Não foi possível atualizar último acesso:',touchError);
     }catch(_){}
 
@@ -4934,7 +4956,7 @@ async function restoreSessionAfterRefresh(){
     return true;
   }catch(err){
     console.error('Falha ao restaurar sessão:',err);
-    try{await supabaseClient.auth.signOut()}catch(_){}
+    await discardLoginSession();
     showLogin();
     if(err?.code==='PROFILE_READ_DENIED')$('#msg').textContent='Sessão reconhecida, mas o perfil não pôde ser lido no banco Rotina. Execute o SQL de acesso ao próprio perfil e tente novamente.';
     return false;
@@ -5014,10 +5036,13 @@ $('#loginForm').addEventListener('submit',async e=>{
   let u=null;
   try{
     if(!ROTINA_CONFIGURED)throw new Error(offlineError.message);
-    u=await authenticateReal(name,pass);
+    u=await authenticateReal(name,pass,stage=>{if(btn)btn.textContent=stage});
   }catch(err){
     console.error('Falha de autenticação:',err);
-    if(err?.message==='INVALID_USERNAME'){
+    if(err?.code==='LOGIN_TIMEOUT'){
+      $('#msg').textContent=err.message||'A conexão demorou demais. Tente novamente.';
+      try{Promise.resolve(supabaseClient.auth.signOut()).catch(()=>{})}catch(_){}
+    }else if(err?.message==='INVALID_USERNAME'){
       $('#msg').textContent='Formato de usuário inválido.';
     }else if(err?.code==='PROFILE_READ_DENIED'){
       $('#msg').textContent=`Senha aceita, mas a leitura do perfil foi recusada pelo banco Rotina (${err.supabaseCode||'erro de leitura'}). Execute o SQL de acesso ao próprio perfil e tente novamente.`;
@@ -10936,7 +10961,7 @@ let scheduled=false;const update=()=>{if(scheduled)return;scheduled=true;setTime
 const app=$('#app');if(app)new MutationObserver(update).observe(app,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
 window.RDSContactExtraction={open,plans:()=>plans.slice(),refresh:loadPlans};setTimeout(refreshCalendar,500);
 })();
-</script><script id="rds-v124-brand-fix">(function(){const update=()=>{const brand=document.querySelector('#app .top .brand b');if(brand)brand.textContent='Portal Unificado do Agente';const splash=document.querySelector('#login h1');if(splash)splash.textContent='PORTAL UNIFICADO DO AGENTE';document.title='Portal Unificado do Agente | Grupo SOS — V14.1.1';};update();document.addEventListener('DOMContentLoaded',update);})();</script><style id="v1346-structural-css">
+</script><script id="rds-v124-brand-fix">(function(){const update=()=>{const brand=document.querySelector('#app .top .brand b');if(brand)brand.textContent='Portal Unificado do Agente';const splash=document.querySelector('#login h1');if(splash)splash.textContent='PORTAL UNIFICADO DO AGENTE';document.title='Portal Unificado do Agente | Grupo SOS — V14.1.2';};update();document.addEventListener('DOMContentLoaded',update);})();</script><style id="v1346-structural-css">
 #rdsSales .dmo-scroll,.rr-captain-table .rr-agent-table-scroll,.ex-table-scroll,.table{scrollbar-width:thin!important;scrollbar-color:#707985 var(--panel2,#161a21);-ms-overflow-style:auto!important;}
 #rdsSales .dmo-scroll::-webkit-scrollbar,.rr-captain-table .rr-agent-table-scroll::-webkit-scrollbar,.ex-table-scroll::-webkit-scrollbar,.table::-webkit-scrollbar{height:9px}
 #rdsSales .dmo-scroll::-webkit-scrollbar-thumb,.rr-agent-table-scroll::-webkit-scrollbar-thumb,.ex-table-scroll::-webkit-scrollbar-thumb,.table::-webkit-scrollbar-thumb{background:#707985;border-radius:8px;}

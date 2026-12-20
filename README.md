@@ -1,28 +1,29 @@
-# Portal Unificado do Agente — versão 14.1.1
+# Portal Unificado do Agente — versão 14.1.2
 
-Esta atualização corrige o diagnóstico do login: quando a senha é aceita, mas o Supabase não permite ler o perfil em `public.profiles`, a tela informa que a consulta foi recusada e orienta a aplicar a política de acesso do projeto **Rotina**. Perfil inexistente/inativo continua sendo tratado separadamente. O restante do portal, inclusive o Modo Reunião e a conexão Comercial, foi preservado da versão 14.1.0.
+Esta atualização evita que o login fique indefinidamente carregando. As chamadas de autenticação e leitura do perfil têm limite de espera; o botão informa a etapa atual e apresenta uma mensagem se a conexão exceder o limite. A atualização de último acesso não bloqueia a entrada. A mensagem também diferencia falha de leitura de perfil inexistente/inativo.
+
+O restante do portal, incluindo o Modo Reunião e a conexão Comercial, foi preservado da versão 14.1.1.
 
 ## Arquivos desta entrega
 
-- `Portal_14_1_1_GitHub.zip`: conteúdo para enviar à raiz do GitHub.
-- `README_14_1_1.md`: estas instruções.
-- `V14_1_1_ROTINA_LOGIN.sql`: SQL curto e exclusivo para corrigir a leitura do perfil no login.
+- `Portal_14_1_2_GitHub.zip`: conteúdo para enviar à raiz do GitHub.
+- `README_14_1_2.md`: estas instruções.
+- `V14_1_2_ROTINA_LOGIN.sql`: SQL curto para leitura do próprio perfil no login.
 
-O arquivo SQL é entregue à parte. Não o coloque no GitHub, e não o execute no Supabase Comercial.
+O SQL é entregue à parte. Não o coloque no GitHub e não o execute no Supabase Comercial.
 
-## Aplicar a correção
+## Aplicar
 
-1. No projeto Supabase da **Rotina**, abra o SQL Editor e crie uma consulta nova.
-2. Abra `V14_1_1_ROTINA_LOGIN.sql`, copie o arquivo inteiro, cole na consulta nova e execute. A última consulta retorna `rls_ativo`, `select_concedido` e `politica_propria_criada`; as três devem ficar `true`.
-3. Substitua os arquivos do repositório pelo conteúdo do ZIP, faça commit e aguarde a implantação **Preview** no Vercel.
-4. Tente entrar novamente. Se ainda não entrar, a tela agora diferencia leitura de perfil recusada de perfil inexistente/inativo.
+1. No SQL Editor do projeto Supabase da **Rotina**, abra uma consulta nova e execute o arquivo `V14_1_2_ROTINA_LOGIN.sql` inteiro. A consulta final verifica a política, com `FROM pg_class c` incluído.
+2. Substitua no GitHub os arquivos pelos conteúdos do ZIP, faça commit e aguarde o deploy **Preview** no Vercel.
+3. Atualize a página do portal e tente entrar. Se a chamada exceder 18 segundos, o login exibirá a etapa que parou e uma mensagem em vez de permanecer carregando.
 
-O SQL confere se está no banco da Rotina, mantém RLS ativo e autoriza cada pessoa a ler somente a própria linha de perfil. Não cria usuários, não altera senhas e não modifica o Comercial.
+O SQL valida que está no projeto Rotina, mantém RLS ativo e permite que cada usuário leia somente a própria linha em `public.profiles`. Não altera usuários, senhas, dados comerciais ou políticas de outras linhas.
 
-## Publicação
+## Conteúdo do ZIP
 
-O ZIP contém somente arquivos para o repositório: código, testes, scripts, recursos públicos, configurações e este README. Não inclui `dist`, APK, credenciais, `.env` ou arquivos SQL. O Vercel deve executar `npm run build` e publicar `dist`.
+Somente arquivos para o repositório: código, testes, scripts, recursos públicos, configurações e README. Não inclui `dist`, APK, credenciais, `.env` ou SQL. O Vercel deve executar `npm run build` e publicar `dist`.
 
-Mantenha no ambiente **Preview** do Vercel as variáveis já utilizadas pelo projeto: `ROTINA_SUPABASE_URL`, `ROTINA_SUPABASE_PUBLISHABLE_KEY`, `ROTINA_SUPABASE_SECRET_KEY` (servidor), `COMERCIAL_DATABASE_URL` e `SUPABASE_CA_PEM`.
+Mantenha no ambiente **Preview** do Vercel as variáveis já usadas pelo projeto: `ROTINA_SUPABASE_URL`, `ROTINA_SUPABASE_PUBLISHABLE_KEY`, `ROTINA_SUPABASE_SECRET_KEY` (servidor), `COMERCIAL_DATABASE_URL` e `SUPABASE_CA_PEM`.
 
-A revisão local valida o código e o build, mas não autentica contra seu projeto real; essa confirmação depende do Preview conectado às variáveis corretas.
+Os testes e o build são locais; a autenticação real ainda depende do deploy Preview conectado ao Supabase.
