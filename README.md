@@ -1,11 +1,11 @@
-# Portal Unificado do Agente — versão 14.1.9
+# Portal Unificado do Agente — versão 14.1.10
 
-## Projeção do Modo Reunião
+## Correção do build
 
-- A projeção usa a mesma divisão do painel geral: base acumulada ÷ dias transcorridos × dias do mês.
-- Para esta tela, a base é o **atingimento de meta** (base elegível), da loja ou do agente. A projeção exibida é o valor monetário estimado no fechamento; o percentual atual de atingimento permanece separado.
-- Mantidas as correções de login, associação de agente, campanhas e layout das versões anteriores.
+- Corrigida a validação de build que exigia o SQL de campanhas dentro do repositório. O SQL continua separado do ZIP, como deve ser para envio ao GitHub.
+- As checagens do build validam os arquivos da aplicação e a integração de campanhas sem depender do arquivo SQL estar no repositório.
+- Mantida a projeção de fechamento em reais, calculada com a base de atingimento de meta ÷ dias transcorridos × dias do mês.
 
 ## Publicação
 
-Envie os arquivos do `Portal_14_1_9_GitHub.zip` ao GitHub e publique no Vercel Preview. Se a migração de campanhas ainda não foi executada, use `V14_1_7_CAMPANHAS_ROTINA.sql` no SQL Editor do Supabase **Rotina de Sucesso**, nunca no Comercial. O SQL é separado do ZIP.
+Envie os arquivos de `Portal_14_1_10_GitHub.zip` ao GitHub e publique no Vercel Preview. Se ainda não executou a migração da gestão de campanhas, execute `V14_1_7_CAMPANHAS_ROTINA.sql` no Supabase **Rotina de Sucesso**, não no Comercial.
