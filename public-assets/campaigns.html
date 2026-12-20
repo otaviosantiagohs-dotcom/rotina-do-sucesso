@@ -143,6 +143,7 @@ h1{font-size:27px;margin:5px 0 4px;letter-spacing:-.03em}
   border-radius:999px;background:var(--red-soft);color:#ff918c;
   font:800 9px var(--mono);letter-spacing:.08em;text-transform:uppercase
 }
+.emission-ranking{margin-top:12px}.emission-ranking-summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px;border:1px solid var(--red-line);border-radius:12px;background:linear-gradient(120deg,rgba(239,60,53,.1),var(--panel))}.emission-ranking-summary strong{display:block;font-size:15px}.emission-ranking-summary span{display:block;margin-top:4px;color:var(--muted);font-size:11px}.emission-ranking-value{font-size:32px;font-weight:900;color:var(--gold);white-space:nowrap}.emission-podium{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:10px 0}.emission-podium-card{min-width:0;padding:12px 8px;text-align:center;border:1px solid var(--line);border-radius:12px;background:var(--panel)}.emission-podium-card:first-child{border-color:rgba(240,201,106,.55);background:linear-gradient(180deg,rgba(240,201,106,.09),var(--panel))}.emission-avatar{display:grid;place-items:center;width:40px;height:40px;margin:0 auto 7px;border-radius:50%;background:var(--panel2);border:1px solid var(--line2);font-weight:900}.emission-podium-card:first-child .emission-avatar{background:rgba(240,201,106,.14);color:var(--gold)}.emission-podium-card strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}.emission-podium-card small{display:block;margin-top:4px;color:var(--muted);font-size:10px}.emission-ranking-list{display:grid;gap:6px}.emission-rank-row{display:grid;grid-template-columns:42px minmax(0,1fr) auto;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}.emission-rank-number{font:800 11px var(--mono);color:var(--red)}.emission-rank-row strong{font-size:12px}.emission-rank-row span{color:var(--muted);font-size:11px}@media(max-width:600px){.emission-podium{grid-template-columns:repeat(2,minmax(0,1fr))}.emission-podium-card:first-child{grid-column:span 2}.emission-ranking-summary{align-items:flex-start;flex-direction:column}}
 
   .admin-viewer{display:flex;align-items:flex-end;gap:12px;margin:0 0 14px;padding:14px 16px;border:1px solid var(--line);border-radius:16px;background:var(--panel)}
   .admin-viewer label{display:grid;gap:6px;flex:1;color:var(--muted);font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.05em}
@@ -387,6 +388,11 @@ tfoot td{border-bottom:0;background:var(--panel2);font-weight:900}
         </div>
       </section>
     </div>
+    <section class="hidden emission-ranking" id="emissionRanking" aria-label="Ranking de emissões">
+      <div class="emission-ranking-summary"><div><strong id="emissionRankTitle">Ranking de emissões</strong><span id="emissionRankPeriod">—</span></div><div class="emission-ranking-value" id="emissionOwnTotal">0</div></div>
+      <div class="emission-podium" id="emissionPodium"></div>
+      <section class="panel"><div class="panel-head"><div><h2>Ranking da campanha</h2><p>As emissões válidas do período, do maior para o menor total.</p></div></div><div class="emission-ranking-list" id="emissionRankingList"></div></section>
+    </section>
   </section>
   <section id="validationDashboard" class="hidden validation-dashboard">
     <div class="validation-dashboard-head">
@@ -516,6 +522,7 @@ function showResultShell(campaign){
   $('campaignHome').classList.add('hidden');
   $('campaignResult').classList.remove('hidden');
   $('content').classList.add('hidden');
+  $('emissionRanking')?.classList.add('hidden');
   $('status').classList.remove('hidden');
   $('status').innerHTML='<div><strong>Carregando resultado...</strong><p>Estamos consultando tua pontuação nesta campanha.</p><span class="tag">Consulta individual</span></div>';
   $('selectedCampaign').textContent=`${campaign.name} · ${campaign.cycle}`;
@@ -526,6 +533,7 @@ function showResultShell(campaign){
 function setStatus(title,text,tag=''){
   $('status').classList.remove('hidden');
   $('content').classList.add('hidden');
+  $('emissionRanking')?.classList.add('hidden');
   $('status').innerHTML=`<div><strong>${esc(title)}</strong><p>${esc(text)}</p>${tag?`<span class="tag">${esc(tag)}</span>`:''}</div>`;
   requestHeight();
 }
@@ -582,6 +590,18 @@ function selectCampaign(campaign){
 }
 
 function campaignRules(code){
+  if(code==='CNTACORDO'){
+    return {
+      title:'CNTACORDO · Contagem de Emissões',
+      items:[
+        ['Fonte','Banco Comercial · vendas registradas no período da campanha.'],
+        ['Critério','Conta uma emissão por venda cujo fornecedor seja CNTACORDO; vendas canceladas e registros sem emissor ficam fora.'],
+        ['Atribuição','Cada emissão é atribuída ao emissor informado na venda.'],
+        ['Ranking','Mostra os 10 maiores totais e destaca os 5 primeiros.']
+      ],
+      note:'Consulta somente leitura; o ranking é recalculado ao abrir a campanha.'
+    };
+  }
   if(code==='SOS_PREMIA_2025_2026'){
     return {
       title:'SOS Premia · Resultado 2025/2026',
@@ -877,6 +897,38 @@ function renderValidationDashboard(){
   requestHeight();
 }
 
+function renderEmissionRanking(payload){
+  const root=$('emissionRanking'),rows=Array.isArray(payload.leaderboard)?payload.leaderboard:[];
+  state.adminMode=payload.adminMode===true;
+  renderAdminParticipants(payload);
+  $('status').classList.add('hidden');
+  $('content').classList.add('hidden');
+  root.classList.remove('hidden');
+  $('selectedCampaign').textContent=`${payload.campaign?.name||'Campanha'} · ${payload.campaign?.cycle||''}`;
+  $('emissionRankTitle').textContent='Contagem de emissões válidas';
+  $('emissionRankPeriod').textContent=`${payload.campaign?.startMonth||payload.campaign?.cycle||'Período'} a ${payload.campaign?.endMonth||payload.campaign?.cycle||''} · fornecedor CNTACORDO`;
+  const selected=payload.selectedWintourUser||payload.ownWintourUser;
+  $('emissionOwnTotal').textContent=selected?`${fmt(payload.totalCount)} emissões`:'Vincule seu usuário Wintour para ver seu total';
+  const podium=$('emissionPodium');podium.replaceChildren();
+  rows.slice(0,5).forEach(row=>{
+    const card=document.createElement('article');card.className='emission-podium-card';
+    const avatar=document.createElement('div');avatar.className='emission-avatar';avatar.textContent=initials(row.wintourUser);
+    const name=document.createElement('strong');name.textContent=row.wintourUser||'Sem nome';
+    const count=document.createElement('small');count.textContent=`${fmt(row.count)} emissões · ${row.rank}º lugar`;
+    card.append(avatar,name,count);podium.append(card);
+  });
+  const list=$('emissionRankingList');list.replaceChildren();
+  if(!rows.length){const empty=document.createElement('div');empty.className='validation-empty';empty.textContent='Nenhuma emissão CNTACORDO válida encontrada neste período.';list.append(empty)}
+  rows.forEach(row=>{
+    const line=document.createElement('div');line.className='emission-rank-row';
+    const rank=document.createElement('div');rank.className='emission-rank-number';rank.textContent=`${row.rank}º`;
+    const name=document.createElement('strong');name.textContent=row.wintourUser||'Sem nome';
+    const count=document.createElement('span');count.textContent=`${fmt(row.count)} emissões`;
+    line.append(rank,name,count);list.append(line);
+  });
+  requestHeight();
+}
+
 function renderAdminParticipants(payload){
   const viewer=$('adminViewer');
   const select=$('adminParticipant');
@@ -976,6 +1028,10 @@ window.addEventListener('message',e=>{
 
     if(p.status==='loading'){
       setStatus('Carregando resultado...','Estamos consultando tua pontuação nesta campanha.','Consulta individual');
+      return;
+    }
+    if(p.status==='emission_ranking'){
+      renderEmissionRanking(p);
       return;
     }
     if(p.status==='unavailable'){

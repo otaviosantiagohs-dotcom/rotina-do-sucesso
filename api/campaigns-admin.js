@@ -38,6 +38,50 @@ module.exports=async function campaignsAdmin(req,res){
     if(!campaign)return json(res,404,{status:'campaign_not_found'});
     const isAdmin=profile.role==='performance';
     let ownLink=null,participants=[];
+    // JSON campaigns with an emissions count are calculated from the read-only
+    // Commercial source. This avoids requiring manual campaign_results inserts.
+    let configRows=[];try{configRows=await call('campaign_json_configs?select=config&code=eq.'+encodeURIComponent(code)+'&limit=1')}catch{}
+    const campaignConfig=Array.isArray(configRows)?configRows[0]?.config:null;
+    if(campaignConfig?.metric?.type==='count'&&campaignConfig?.metric?.source==='emissions'){
+     const metric=campaignConfig.metric;
+     const supplier=String(metric.supplier_code||campaignConfig.code||'').trim().toUpperCase();
+     const groupBy=metric.group_by==='promoter'?'promoter':'issuer';
+     const from=String(campaign.start_month||'').slice(0,10),to=String(campaign.end_month||'').slice(0,10);
+     if(!supplier||!/^20\d\d-\d\d-\d\d$/.test(from)||!/^20\d\d-\d\d-\d\d$/.test(to)||from>to)return json(res,503,{status:'campaign_config_invalid'});
+     const dsn=process.env.COMERCIAL_DATABASE_URL;
+     if(!dsn)return json(res,503,{status:'campaign_source_unavailable'});
+     let sql;
+     try{
+      const u=new URL(dsn);
+      if(u.protocol!=='postgresql:'||!u.username.startsWith('portal_comercial.')||!u.hostname.endsWith('.pooler.supabase.com')||u.pathname!=='/postgres'||!u.password||u.search||u.hash)throw Error('commercial config');
+      const postgres=require('postgres');
+      const {scanTickets}=require('../lib/commercial-pages.cjs');
+      const {isCancelled}=require('../lib/sale-eligibility.cjs');
+      sql=postgres(dsn,{ssl:{rejectUnauthorized:true,servername:u.hostname,...(process.env.SUPABASE_CA_PEM?{ca:process.env.SUPABASE_CA_PEM}:{})},max:1,prepare:false,connect_timeout:10,idle_timeout:5});
+      const counts=await sql.begin('isolation level repeatable read read only',async tx=>{
+       await tx`set local statement_timeout='30s'`;
+       const [role]=await tx`select current_user as name,current_setting('transaction_read_only') as readonly`;
+       if(role.name!=='portal_comercial'||role.readonly!=='on')throw Error('commercial role');
+       const grouped=new Map();
+       await scanTickets(tx,{from,to},async batch=>{
+        for(const ticket of batch){
+         if(String(ticket.supplier||'').trim().toUpperCase()!==supplier||isCancelled(ticket.status_code))continue;
+         const name=String(ticket[groupBy]||'').trim();if(!name)continue;
+         const key=name.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toUpperCase();
+         const entry=grouped.get(key)||{wintourUser:name,salesCount:0};entry.salesCount++;grouped.set(key,entry);
+        }
+       });
+       return [...grouped.values()].sort((a,b)=>b.salesCount-a.salesCount||a.wintourUser.localeCompare(b.wintourUser,'pt-BR'));
+      });
+      const links=await call('campaign_user_links?select=wintour_user,link_method&campaign_id=eq.'+encodeURIComponent(campaign.id)+'&user_id=eq.'+encodeURIComponent(profile.user_id)+'&limit=1');
+      ownLink=Array.isArray(links)?links[0]||null:null;
+      const requested=String(req.query.wintour_user||'').trim();
+      const selected=isAdmin&&counts.some(p=>p.wintourUser===requested)?requested:(isAdmin?(counts[0]?.wintourUser||''):(ownLink?.wintour_user||''));
+      const selectedRow=counts.find(p=>p.wintourUser.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toUpperCase()===selected.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toUpperCase());
+      const limit=Math.min(50,Math.max(1,Number(campaignConfig.ranking?.limit)||10));
+      return json(res,200,{status:'ok',metricType:'count_emissions',campaign,participants:counts.map(p=>({wintourUser:p.wintourUser,primaryStore:''})),selectedWintourUser:selected||null,ownWintourUser:ownLink?.wintour_user||null,linkMethod:ownLink?.link_method||null,totalCount:selectedRow?.salesCount||0,leaderboard:counts.slice(0,limit).map((p,index)=>({rank:index+1,wintourUser:p.wintourUser,count:p.salesCount}))});
+     }finally{if(sql)try{await sql.end({timeout:2})}catch{}}
+    }
     if(isAdmin){
      let all=[],start=0;const size=1000;
      while(true){

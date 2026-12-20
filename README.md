@@ -1,16 +1,16 @@
-# Portal Unificado do Agente — versão 14.1.16
+# Portal Unificado do Agente — versão 14.1.17
 
-## Consulta de campanhas
+## Campanha CNTACORDO
 
-- A leitura dos resultados da campanha agora passa pela API autenticada do portal, usando a chave do servidor Rotina. A tela deixa de consultar diretamente pelo navegador as tabelas `campaigns`, `campaign_user_links` e `campaign_results`, evitando que políticas RLS de leitura apresentem uma campanha já cadastrada como indisponível.
-- A consulta confirma o vínculo individual no servidor; Performance pode consultar participantes disponíveis.
-- Quando a campanha existe, mas ainda não há linhas de resultado em `campaign_results`, a tela informa que a campanha foi incluída e que os resultados ainda não foram carregados. Isso distingue falta de dados de campanha inexistente.
-- Preservadas a importação JSON, o histórico SOS Premia, o Modo Reunião e os ajustes anteriores.
-
-## Limite desta correção
-
-O JSON CNTACORDO cadastra a configuração e o período da campanha. Ele não preenche por si só `campaign_results` e não contém regra suficiente para atribuir emissões às contas da Wintour. Portanto, esta versão corrige a consulta autenticada e a mensagem de estado; o ranking só aparecerá quando houver resultados carregados para a campanha. Não foi incluído SQL novo.
+- A campanha de contagem consulta ao vivo o banco Comercial, em modo somente leitura, usando o período gravado na configuração JSON.
+- Conta vendas cujo fornecedor seja `CNTACORDO`, exclui status cancelados e atribui cada emissão ao campo **emissor** da venda.
+- Exibe os 10 maiores totais e destaca os 5 primeiros; a consulta é recalculada ao abrir a campanha.
+- Performance pode selecionar um emissor. A pessoa vinculada vê seu total individual e o ranking previsto na configuração.
+- O resultado é calculado na consulta; não precisa preencher `campaign_results` manualmente e não requer SQL.
+- Campanhas anteriores, incluindo SOS Premia, continuam na consulta autenticada existente.
 
 ## Publicação
 
-Envie o conteúdo de `Portal_14_1_16_GitHub.zip` ao GitHub e publique em **Preview** no Vercel. O ZIP contém somente arquivos do portal para GitHub e este README; não inclui SQL, APK, `dist`, `.env` ou `node_modules`.
+Envie o conteúdo de `Portal_14_1_17_GitHub.zip` à raiz do repositório GitHub e publique em **Preview** no Vercel. O ZIP não contém SQL, APK, `dist`, `.env` ou `node_modules`.
+
+A API usa as variáveis Comerciais já exigidas pelo build e a conexão somente leitura `portal_comercial`. Se a campanha abrir com erro de conexão, revise no Preview do Vercel `COMERCIAL_DATABASE_URL` e `SUPABASE_CA_PEM`. Não execute SQL para esta versão.

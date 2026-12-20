@@ -4312,6 +4312,10 @@ async function loadCampaignsMine(campaignCode,targetWintourUser){
     }
     if(!response.ok)throw Error(result.message||'Não foi possível consultar a campanha.');
     const campaign=result.campaign||{};
+    if(result.metricType==='count_emissions'){
+      sendCampaignMessage('rds-campaign-data',{status:'emission_ranking',campaignCode:code,campaign:{code:campaign.code,name:campaign.name,cycle:campaign.cycle,startMonth:campaign.start_month,endMonth:campaign.end_month},adminMode:currentUser.role==='performance',participants:result.participants||[],selectedWintourUser:result.selectedWintourUser||null,ownWintourUser:result.ownWintourUser||null,totalCount:Number(result.totalCount||0),leaderboard:Array.isArray(result.leaderboard)?result.leaderboard:[]});
+      return;
+    }
     if(result.status==='unlinked'){
       sendCampaignMessage('rds-campaign-data',{status:'unlinked',campaignCode:code,campaign:{id:campaign.id,code:campaign.code,name:campaign.name,cycle:campaign.cycle}});
       return;
