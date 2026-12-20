@@ -1,0 +1,1145 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head><meta http-equiv="Content-Security-Policy" content="connect-src 'none'; form-action 'none'">
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+<meta name="theme-color" content="#07090c"/>
+<title>Campanhas · Rotina de Sucesso</title>
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#07090c;--panel:#0c0f14;--panel2:#10141b;--field:#090c10;
+  --line:#202631;--line2:#2c3441;--text:#f5f7fa;--soft:#c8ced8;--muted:#7f8b9c;
+  --red:#ef3c35;--red-soft:rgba(239,60,53,.10);--red-line:rgba(239,60,53,.42);
+  --green:#4ed48f;--mono:ui-monospace,"SFMono-Regular","SF Mono",Menlo,Consolas,monospace;
+  --sans:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font-family:var(--sans)}
+body{background:radial-gradient(900px 420px at 88% -12%,rgba(239,60,53,.07),transparent 60%),var(--bg)}
+button,select{font:inherit;color:inherit} button{cursor:pointer}
+.hidden{display:none!important}
+.page{max-width:1460px;margin:auto;padding:16px 18px 28px}
+.head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:14px}
+.kicker{font:800 9.5px var(--mono);letter-spacing:.18em;text-transform:uppercase;color:var(--red)}
+h1{font-size:27px;margin:5px 0 4px;letter-spacing:-.03em}
+.sub{font-size:12px;color:var(--muted);line-height:1.5}
+.btn{
+  min-height:40px;padding:0 14px;border:1px solid var(--line2);border-radius:8px;
+  background:var(--panel2);color:var(--soft);font-weight:800
+}
+.back-btn{white-space:nowrap;border-color:var(--red-line)}
+.identity{
+  display:flex;align-items:center;gap:11px;padding:12px 14px;margin-bottom:12px;
+  border:1px solid var(--line);border-radius:10px;background:var(--panel)
+}
+.avatar{
+  width:40px;height:40px;display:grid;place-items:center;border:1px solid var(--red-line);
+  border-radius:9px;background:var(--red-soft);font:900 11px var(--mono)
+}
+.identity strong{display:block;font-size:13px}
+.identity small{display:block;margin-top:3px;color:var(--muted);font:600 9.5px var(--mono)}
+.private{margin-left:auto;color:var(--green);font:800 9px var(--mono);letter-spacing:.08em;text-transform:uppercase}
+
+/* CENTRAL DE CAMPANHAS */
+
+.validation-admin-btn{display:none}
+.validation-admin-btn.visible{display:inline-flex}
+.validation-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--panel)}
+.validation-actions .validation-copy{grid-column:1/-1}
+.validation-actions .validation-copy strong{display:block;font-size:14px;margin-bottom:4px}
+.validation-actions .validation-copy span{display:block;color:var(--muted);font-size:12px;line-height:1.45}
+.validation-actions .btn{min-height:44px;font-weight:900}
+.validation-actions .btn.validate{background:#1f7a4c;border-color:#2b9660;color:#fff}
+.validation-actions .btn.review{background:transparent}
+.validation-actions .btn[disabled]{opacity:.55;cursor:not-allowed}
+.validation-state{grid-column:1/-1;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:9px 10px;border-radius:11px;background:var(--panel2);font-size:12px;color:var(--muted)}
+.validation-state b{color:var(--text)}
+.validation-pill{display:inline-flex;align-items:center;padding:5px 8px;border-radius:999px;font-size:10px;font-weight:900;border:1px solid var(--line)}
+.validation-pill.validated{border-color:#2b9660;color:#64d99a;background:rgba(31,122,76,.12)}
+.validation-pill.review_requested{border-color:#d49a38;color:#f1bf66;background:rgba(212,154,56,.1)}
+.validation-pill.pending{color:var(--muted)}
+.review-backdrop,.validation-panel-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:18px;z-index:60}
+.review-card{width:min(520px,100%);border:1px solid var(--line);border-radius:18px;background:var(--panel);padding:20px}
+.review-card h2{margin:5px 0 8px;font-size:22px}
+.review-card p{margin:0;color:var(--muted);line-height:1.55}
+.performer-box{margin:14px 0;padding:13px;border:1px solid var(--line);border-radius:12px;background:var(--panel2)}
+.performer-box small{display:block;color:var(--muted);font-size:10px;text-transform:uppercase;font-weight:900;letter-spacing:.05em}
+.performer-box strong{display:block;margin-top:5px;font-size:17px}
+.validation-dashboard{margin-top:12px}
+.validation-dashboard-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:12px}
+.validation-dashboard-head h2{margin:2px 0 4px;font-size:22px}
+.validation-dashboard-head p{margin:0;color:var(--muted);font-size:12px}
+.validation-toolbar{display:grid;grid-template-columns:minmax(180px,.8fr) minmax(220px,1fr);gap:8px;margin-bottom:10px}
+.validation-toolbar select,.validation-toolbar input{width:100%;min-height:44px;border:1px solid var(--line);border-radius:11px;background:var(--panel2);color:var(--text);padding:0 11px;font:inherit}
+.validation-filter-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.validation-filter-tabs button{min-height:38px;border:1px solid var(--line);border-radius:9px;background:var(--panel2);color:var(--muted);padding:0 12px;font-weight:850;cursor:pointer}
+.validation-filter-tabs button.active{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.validation-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-bottom:10px}
+.validation-summary .stat{min-width:0}
+.validation-list{display:grid;gap:7px}
+.validation-row{display:grid;grid-template-columns:minmax(160px,1.1fr) minmax(130px,.8fr) minmax(120px,.7fr) minmax(140px,.8fr);gap:10px;align-items:center;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.validation-row .user strong{display:block;font-size:13px}
+.validation-row .user span,.validation-row .store,.validation-row .date{font-size:11px;color:var(--muted)}
+.validation-empty{padding:22px 14px;text-align:center;border:1px dashed var(--line);border-radius:12px;color:var(--muted)}
+
+.campaign-home-head{
+  display:flex;align-items:end;justify-content:space-between;gap:14px;margin:6px 0 10px
+}
+.campaign-home-head h2{margin:0;font-size:16px}
+.campaign-home-head p{margin:4px 0 0;color:var(--muted);font-size:11px}
+.campaign-action-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-width:0;margin:12px 0 18px}.campaign-action-row .btn{flex:0 1 auto;max-width:100%;white-space:normal}.campaign-action-row #jsonCampaignStatus{flex:1 1 240px;min-width:0;overflow-wrap:anywhere}.campaign-action-row input[type=file]{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}.campaign-action-row input[type=file]:focus-visible+button{outline:2px solid var(--red)}
+@media(max-width:650px){.campaign-action-row{align-items:stretch}.campaign-action-row .btn{width:100%;justify-content:center}.campaign-action-row #jsonCampaignStatus{flex-basis:100%}}
+.count{
+  border:1px solid var(--line);border-radius:999px;padding:7px 10px;background:var(--panel);
+  color:var(--muted);font:800 9px var(--mono);text-transform:uppercase;letter-spacing:.07em
+}
+.campaign-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.campaign-card{
+  min-width:0;text-align:left;padding:16px;border:1px solid var(--line);border-radius:12px;
+  background:linear-gradient(180deg,var(--panel2),var(--panel));color:var(--text);
+  transition:border-color .14s,transform .14s,background .14s
+}
+.campaign-card:hover{border-color:var(--red-line);background:linear-gradient(180deg,rgba(239,60,53,.06),var(--panel))}
+.campaign-card:active{transform:translateY(1px)}
+.campaign-card-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.campaign-card .tag{
+  color:var(--red);font:800 8.5px var(--mono);letter-spacing:.12em;text-transform:uppercase
+}
+.campaign-card .active{
+  color:var(--green);border:1px solid rgba(78,212,143,.35);background:rgba(78,212,143,.07);
+  border-radius:999px;padding:4px 7px;font:800 8px var(--mono);text-transform:uppercase;letter-spacing:.06em
+}
+.campaign-card strong{display:block;font-size:15px;margin:12px 0 5px}
+.campaign-card .cycle{color:var(--soft);font-size:11px}
+.campaign-card .period{display:block;margin-top:14px;color:var(--muted);font:600 9.5px var(--mono)}
+.campaign-card .open{
+  display:flex;align-items:center;justify-content:space-between;margin-top:14px;padding-top:11px;
+  border-top:1px solid var(--line);font-size:10.5px;font-weight:800;color:#fff
+}
+.campaign-empty,.campaign-loading{
+  min-height:190px;display:grid;place-items:center;text-align:center;padding:30px;
+  border:1px dashed var(--line);border-radius:11px;background:var(--panel);color:var(--muted)
+}
+.campaign-empty strong,.campaign-loading strong{display:block;color:var(--text);font-size:15px;margin-bottom:6px}
+
+/* RESULTADO */
+.result-nav{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.result-nav-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.result-nav .btn{min-height:36px}
+.rules-btn{border-color:var(--red-line);background:var(--red-soft);color:#ffd0cd}
+.selected{
+  color:var(--muted);font:700 9px var(--mono);letter-spacing:.08em;text-transform:uppercase
+}
+.selected strong{color:var(--text);font-size:10px;letter-spacing:0;text-transform:none}
+.status{
+  margin-top:10px;min-height:150px;display:grid;place-items:center;text-align:center;
+  padding:28px;border:1px dashed var(--line);border-radius:11px;background:var(--panel)
+}
+.status strong{display:block;font-size:16px;margin-bottom:7px}
+.status p{max-width:620px;margin:0;color:var(--muted);font-size:12px;line-height:1.55}
+.status .tag{
+  display:inline-block;margin-top:12px;padding:6px 9px;border:1px solid var(--red-line);
+  border-radius:999px;background:var(--red-soft);color:#ff918c;
+  font:800 9px var(--mono);letter-spacing:.08em;text-transform:uppercase
+}
+
+  .admin-viewer{display:flex;align-items:flex-end;gap:12px;margin:0 0 14px;padding:14px 16px;border:1px solid var(--line);border-radius:16px;background:var(--panel)}
+  .admin-viewer label{display:grid;gap:6px;flex:1;color:var(--muted);font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.05em}
+  .admin-viewer select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--panel2);color:var(--text);padding:0 12px;font:inherit;font-size:15px}
+  .admin-viewer .admin-tag{white-space:nowrap;align-self:center;padding:8px 10px;border-radius:999px;background:rgba(228,59,50,.12);border:1px solid rgba(228,59,50,.28);color:#ff7068;font-size:11px;font-weight:900}
+
+  .hero{
+  display:grid;grid-template-columns:minmax(0,1.35fr) minmax(260px,.65fr);gap:18px;
+  align-items:center;margin-top:10px;padding:18px 20px;border:1px solid var(--red-line);
+  border-radius:11px;background:radial-gradient(520px 180px at 16% 0%,rgba(239,60,53,.14),transparent 66%),var(--panel)
+}
+.hero-label{font:800 9.5px var(--mono);letter-spacing:.15em;color:var(--red);text-transform:uppercase}
+.total{font-size:46px;font-weight:900;line-height:1;margin:7px 0 5px;letter-spacing:-.04em}
+.total span{font-size:14px;font-weight:700;color:var(--soft)}
+.hero small{color:var(--muted)}
+.hero-side{border-left:1px solid var(--line);padding-left:18px}
+.hero-side strong{font-size:12px}
+.hero-side p{font-size:10.5px;color:var(--muted);line-height:1.5}
+.controls{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:11px 0 9px}
+.tabs{display:flex;gap:4px;padding:4px;border:1px solid var(--line);border-radius:9px;background:var(--panel)}
+.tabs button{min-height:34px;border:0;border-radius:6px;background:transparent;color:var(--muted);padding:0 15px;font-size:10.5px;font-weight:800}
+.tabs button.active{background:var(--red);color:#fff}
+.period-select{display:flex;align-items:center;gap:8px;color:var(--muted);font:700 9px var(--mono);text-transform:uppercase}
+.period-select select{min-height:36px;border:1px solid var(--line2);border-radius:8px;background:var(--field);padding:0 9px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{padding:12px 13px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.stat:first-child{border-color:var(--red-line);background:linear-gradient(180deg,rgba(239,60,53,.06),var(--panel))}
+.stat .l{font:700 9px var(--mono);letter-spacing:.10em;color:var(--muted);text-transform:uppercase}
+.stat .v{font-size:25px;font-weight:900;margin-top:5px}
+.stat .s{font-size:9.5px;color:var(--muted)}
+.panel{margin-top:9px;border:1px solid var(--line);border-radius:11px;background:var(--panel);overflow:hidden}
+.panel-head{display:flex;justify-content:space-between;gap:14px;padding:13px 15px;border-bottom:1px solid var(--line)}
+.panel-head h2{margin:0;font-size:13px}
+.panel-head p{margin:3px 0 0;color:var(--muted);font-size:10px}
+.table-wrap{overflow:auto}
+table{width:100%;border-collapse:collapse}
+th,td{padding:11px 15px;border-bottom:1px solid var(--line);text-align:left}
+th{background:var(--field);color:var(--muted);font:800 8.5px var(--mono);letter-spacing:.10em;text-transform:uppercase}
+td{font-size:11px}
+th:last-child,td:last-child{text-align:right;white-space:nowrap}
+.pts{font-weight:900;color:var(--red)}
+.detail{display:block;margin-top:3px;color:var(--muted);font-size:9.5px;line-height:1.4}
+tfoot td{border-bottom:0;background:var(--panel2);font-weight:900}
+
+
+.rules-backdrop{
+  position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:18px;
+  background:rgba(0,0,0,.72);backdrop-filter:blur(4px)
+}
+.rules-card{
+  width:min(680px,100%);max-height:min(82vh,760px);overflow:auto;
+  border:1px solid var(--line2);border-radius:14px;background:var(--panel2);padding:18px
+}
+.rules-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:14px}
+.rules-head h2{margin:4px 0 0;font-size:18px}
+.rules-close{width:40px;min-width:40px;padding:0;font-size:18px}
+.rules-list{display:grid;gap:8px}
+.rule-item{padding:12px 13px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.rule-item strong{display:block;font-size:12px;margin-bottom:4px}
+.rule-item span{display:block;color:var(--muted);font-size:11px;line-height:1.5}
+.rules-note{margin-top:10px;color:var(--muted);font-size:10px;line-height:1.5}
+
+@media(max-width:900px){.campaign-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:650px){
+  .page{padding:10px 10px 12px}
+  .head{flex-direction:column;gap:9px;margin-bottom:9px}
+  .head h1{font-size:22px;margin-top:3px}
+  .head .btn{align-self:flex-start;min-height:38px}
+  .identity{padding:9px 10px;margin-bottom:9px}
+  .identity .private{display:none}
+  .campaign-home-head{align-items:flex-start;flex-direction:row;margin:3px 0 8px}
+  .campaign-home-head p{font-size:10px}
+  .campaign-grid{grid-template-columns:1fr;gap:8px}
+  .campaign-card{padding:13px}
+  .campaign-card strong{margin:9px 0 4px}
+  .campaign-card .period{margin-top:10px}
+  .campaign-card .open{margin-top:10px;padding-top:9px}
+  .campaign-loading,.campaign-empty{min-height:120px;padding:20px 14px}
+  .result-nav{align-items:flex-start;flex-direction:column;gap:7px;margin-bottom:8px}
+  .result-nav-actions{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:7px}
+  .result-nav-actions .btn{width:100%;padding:0 8px;font-size:11px}
+  .selected{font-size:8px}
+  .hero{grid-template-columns:1fr;padding:13px;margin-top:7px}
+  .hero-side{display:none}
+  .total{font-size:36px}
+  .controls{align-items:stretch;flex-direction:column;margin:8px 0 7px;gap:7px}
+  .tabs{display:grid;grid-template-columns:repeat(3,1fr)}
+  .tabs button{padding:0 4px;min-height:38px}
+  .period-select{justify-content:space-between}
+  .period-select select{font-size:16px}
+  .stats{gap:5px}
+  .stat{padding:9px 7px}
+  .stat .l{font-size:7.5px;letter-spacing:.06em}
+  .stat .v{font-size:20px}
+  .panel{margin-top:7px}
+  .panel-head{padding:10px 11px}
+  th,td{padding:9px 10px}
+  .rules-backdrop{padding:10px;align-items:end}
+  .rules-card{max-height:86vh;border-radius:14px 14px 8px 8px;padding:15px 13px}
+}
+
+  @media(max-width:760px){
+  .validation-actions{grid-template-columns:1fr;padding:11px;gap:7px}
+  .validation-actions .validation-copy,.validation-state{grid-column:1}
+  .validation-dashboard-head{flex-direction:column}
+  .validation-dashboard-head .btn{width:100%}
+  .validation-toolbar{grid-template-columns:1fr}
+  .validation-summary{grid-template-columns:1fr 1fr}
+  .validation-row{grid-template-columns:1fr;gap:5px}
+  .review-backdrop{align-items:end;padding:10px}
+  .review-card{border-radius:16px 16px 8px 8px}
+
+    .admin-viewer{align-items:stretch;flex-direction:column;padding:12px}
+    .admin-viewer .admin-tag{align-self:flex-start}
+  }
+.campaign-action-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0}.json-campaign-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}.json-campaign-row strong,.json-campaign-row small{display:block}.json-campaign-row small{color:var(--muted);margin-top:4px}.json-campaign-row button{white-space:nowrap}
+</style>
+<style>html,body{max-width:100%;overflow-x:hidden} @media(max-width:600px){.table-wrap{overflow:auto;max-width:100%}}</style></head>
+<body>
+<main class="page">
+  <header class="head">
+    <div>
+      <div class="kicker">Rotina de Sucesso · Campanhas</div>
+      <h1 id="pageTitle">Campanhas ativas</h1>
+      <div class="sub" id="pageSubtitle">Escolha qual campanha tu quer visualizar.</div>
+    </div>
+    <button class="btn back-btn" id="backToRoutine" type="button">← Voltar para Rotina de Sucesso</button>
+  </header>
+
+  <section class="identity">
+    <div class="avatar" id="avatar">—</div>
+    <div>
+      <strong id="name">Usuário logado</strong>
+      <small id="unit">Carregando identificação...</small>
+    </div>
+    <div class="private">Acesso individual</div>
+  </section>
+
+  <section id="campaignHome">
+    <div class="campaign-home-head">
+      <div>
+        <h2>Escolha uma campanha</h2>
+        <p>Somente campanhas ativas aparecem aqui.</p>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end">
+        <button class="btn validation-admin-btn" id="validationDashboardBtn" type="button">Validação de resultados por campanha</button>
+        <div class="count" id="campaignCount">Carregando...</div>
+      </div>
+    </div>
+
+
+    <section class="panel hidden" id="jsonCampaignManager" aria-label="Gerenciar campanhas JSON">
+      <div class="campaign-home-head"><div><h2>Campanhas JSON</h2><p>Importe um arquivo JSON de campanha e altere sua visibilidade sem apagar a configuração.</p></div></div>
+      <div class="campaign-action-row"><label class="btn" for="jsonCampaignFile">Selecionar arquivo JSON</label><input id="jsonCampaignFile" type="file" accept="application/json,.json" aria-label="Selecionar arquivo JSON"><button class="btn" id="jsonCampaignImport" type="button" disabled>Incluir campanha</button><span class="sub" id="jsonCampaignStatus" role="status">Nenhum arquivo selecionado.</span></div>
+      <div id="jsonCampaignConfigList" class="campaign-grid"></div>
+    </section>
+
+    <div class="campaign-loading" id="campaignLoading">
+      <div><strong>Consultando campanhas ativas...</strong><span>Aguarde a lista ser carregada.</span></div>
+    </div>
+    <div class="campaign-empty hidden" id="campaignEmpty">
+      <div><strong>Nenhuma campanha ativa.</strong><span>Quando uma campanha for liberada, ela aparecerá aqui.</span></div>
+    </div>
+    <div class="campaign-grid hidden" id="campaignGrid"></div>
+  </section>
+
+  <section id="campaignResult" class="hidden">
+    <div class="result-nav">
+      <div class="result-nav-actions">
+        <button class="btn" id="backToCampaigns" type="button">← Campanhas</button>
+        <button class="btn rules-btn" id="campaignRulesBtn" type="button">Regras de Campanha</button>
+      </div>
+      <div class="selected">Campanha selecionada · <strong id="selectedCampaign">—</strong></div>
+    </div>
+
+    <section class="status" id="status">
+      <div>
+        <strong>Carregando resultado...</strong>
+        <p>Estamos consultando tua pontuação nesta campanha.</p>
+        <span class="tag">Consulta individual</span>
+      </div>
+    </section>
+
+    <div id="content" class="hidden">
+      <div class="admin-viewer hidden" id="adminViewer">
+        <label>Visualizar usuário
+          <select id="adminParticipant"></select>
+        </label>
+        <span class="admin-tag">Performance/Admin</span>
+      </div>
+
+      <section class="hero">
+        <div>
+          <div class="hero-label" id="heroLabel">Teu total na campanha</div>
+          <div class="total" id="total">0 <span>pontos</span></div>
+          <small id="campaignPeriod">—</small>
+        </div>
+        <div class="hero-side">
+          <strong id="heroSideTitle">Resultado individual.</strong>
+          <p id="heroSideText">O acesso é baseado no usuário logado. Outros participantes não aparecem nesta tela.</p>
+        </div>
+      </section>
+
+      <section class="validation-actions hidden" id="validationActions">
+        <div class="validation-copy">
+          <strong>Confirmação do resultado</strong>
+          <span>Confirma que visualizou e está de acordo com o resultado desta campanha. Se houver questionamento, solicita revisão antes de validar.</span>
+        </div>
+        <button class="btn validate" id="validateResultBtn" type="button">Resultado validado</button>
+        <button class="btn review" id="requestReviewBtn" type="button">Solicitar revisão</button>
+        <div class="validation-state" id="validationState">
+          <span class="validation-pill pending">Pendente</span>
+          <span>Aguardando tua confirmação.</span>
+        </div>
+      </section>
+
+      <div class="controls">
+        <div class="tabs">
+          <button class="active" data-view="geral" type="button">Geral</button>
+          <button data-view="mensal" type="button">Mensal</button>
+          <button data-view="trimestre" type="button">Trimestral</button>
+        </div>
+        <label class="period-select hidden" id="periodWrap">Período<select id="period"></select></label>
+      </div>
+
+      <div class="stats">
+        <article class="stat"><div class="l">Pontos no período</div><div class="v" id="periodTotal">0</div><div class="s" id="periodLabel">Campanha completa</div></article>
+        <article class="stat"><div class="l">Meses pontuados</div><div class="v" id="monthCount">0</div><div class="s">Com registros</div></article>
+        <article class="stat"><div class="l">Critérios pontuados</div><div class="v" id="criteriaCount">0</div><div class="s">Origens da pontuação</div></article>
+      </div>
+
+      <section class="panel">
+        <div class="panel-head">
+          <div><h2 id="tableTitle">Teus pontos, mês a mês</h2><p id="tableSubtitle">Seleciona Mensal ou Trimestral para conferir os critérios.</p></div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th id="columnTitle">Mês</th><th id="middleTitle">Trimestre da campanha</th><th>Pontos</th></tr></thead>
+            <tbody id="rows"></tbody>
+            <tfoot><tr><td colspan="2">Total do período</td><td class="pts" id="tableTotal">0 pts</td></tr></tfoot>
+          </table>
+        </div>
+      </section>
+    </div>
+  </section>
+  <section id="validationDashboard" class="hidden validation-dashboard">
+    <div class="validation-dashboard-head">
+      <div>
+        <div class="kicker">Performance/Admin</div>
+        <h2>Validação de resultados por campanha</h2>
+        <p>Consulta exclusiva dos administradores. Acompanha quem validou, quem solicitou revisão e quem ainda está pendente.</p>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn" id="refreshValidationDashboard" type="button">↻ Atualizar validações</button>
+        <button class="btn" id="backFromValidationDashboard" type="button">← Campanhas</button>
+      </div>
+    </div>
+
+    <div class="validation-toolbar">
+      <select id="validationCampaignSelect" aria-label="Campanha"></select>
+      <input id="validationSearch" type="search" placeholder="Buscar usuário Wintour, login ou loja..."/>
+    </div>
+    <div class="sub" id="validationLastUpdated" style="margin:-2px 0 10px">Última atualização: —</div>
+
+    <div class="validation-filter-tabs">
+      <button class="active" data-validation-filter="all" type="button">Todos</button>
+      <button data-validation-filter="validated" type="button">Validados</button>
+      <button data-validation-filter="review_requested" type="button">Revisão solicitada</button>
+      <button data-validation-filter="pending" type="button">Pendentes</button>
+    </div>
+
+    <div class="validation-summary">
+      <article class="stat"><div class="l">Participantes</div><div class="v" id="validationTotal">0</div><div class="s">Na campanha</div></article>
+      <article class="stat"><div class="l">Validados</div><div class="v" id="validationValidated">0</div><div class="s">Confirmados</div></article>
+      <article class="stat"><div class="l">Revisão</div><div class="v" id="validationReview">0</div><div class="s">Com questionamento</div></article>
+      <article class="stat"><div class="l">Pendentes</div><div class="v" id="validationPending">0</div><div class="s">Sem confirmação</div></article>
+    </div>
+
+    <div class="validation-list" id="validationList"></div>
+  </section>
+</main>
+
+<div class="review-backdrop hidden" id="reviewBackdrop" role="dialog" aria-modal="true" aria-labelledby="reviewTitle">
+  <section class="review-card">
+    <div class="kicker">Solicitação de revisão</div>
+    <h2 id="reviewTitle">Certo. Para isso, entre em contato com o seu Performer.</h2>
+    <p>O resultado ficou marcado como <b>Revisão solicitada</b>. Procura o Performer responsável pela tua unidade para esclarecer o resultado.</p>
+    <div class="performer-box">
+      <small>Performer da tua unidade</small>
+      <strong id="reviewPerformerName">Consultando...</strong>
+      <span class="sub" id="reviewUnitName"></span>
+    </div>
+    <button class="btn red" id="closeReviewMessage" type="button">Entendi</button>
+  </section>
+</div>
+
+<div class="rules-backdrop hidden" id="rulesBackdrop" role="dialog" aria-modal="true" aria-labelledby="rulesTitle">
+  <section class="rules-card">
+    <div class="rules-head">
+      <div>
+        <div class="kicker">Regras da campanha</div>
+        <h2 id="rulesTitle">—</h2>
+      </div>
+      <button class="btn rules-close" id="rulesClose" type="button" aria-label="Fechar regras">×</button>
+    </div>
+    <div class="rules-list" id="rulesList"></div>
+    <div class="rules-note" id="rulesNote"></div>
+  </section>
+</div>
+
+<script>
+'use strict';
+
+const MONTHS=['2025-10','2025-11','2025-12','2026-01','2026-02','2026-03','2026-04','2026-05','2026-06','2026-07','2026-08','2026-09'];
+const LABELS=['Outubro/2025','Novembro/2025','Dezembro/2025','Janeiro/2026','Fevereiro/2026','Março/2026','Abril/2026','Maio/2026','Junho/2026','Julho/2026','Agosto/2026','Setembro/2026'];
+const QUARTERS=['1º trimestre · Out–Dez/2025','2º trimestre · Jan–Mar/2026','3º trimestre · Abr–Jun/2026','4º trimestre · Jul–Set/2026'];
+const COMPONENTS=[
+  ['salesPts','Pontos por vendas','Pontuação oficial por vendas.'],
+  ['repPts','Recompra','Pontuação oficial de recompra.'],
+  ['metaPts','Meta DU','Pontuação oficial da Meta DU.'],
+  ['crmPts','CRM','Pontuação oficial de CRM.'],
+  ['planPts','Plano de Voo','Pontuação oficial do Plano de Voo.']
+];
+
+const $=id=>document.getElementById(id);
+const fmt=n=>new Intl.NumberFormat('pt-BR',{maximumFractionDigits:2}).format(Number(n)||0);
+const sumTotal=rows=>(rows||[]).reduce((s,r)=>s+Number(r.total||0),0);
+
+let state={
+  view:'geral',
+  period:'2026-09',
+  data:null,
+  campaigns:[],jsonConfigs:[],jsonConfigStatus:'ok',selectedJsonConfig:null,
+  selectedCode:null,
+  selectedCampaign:null,
+  adminMode:false,
+  isAdmin:false,
+  validation:null,
+  validationFilter:'all',
+  validationDashboardRows:[],
+  validationDashboardCampaign:null
+};
+
+function initials(n){
+  return String(n||'').split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0]).join('').toUpperCase()||'—';
+}
+function esc(v){
+  return String(v??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function monthName(iso){
+  const key=String(iso||'').slice(0,7);
+  const i=MONTHS.indexOf(key);
+  return i>=0?LABELS[i]:key;
+}
+function showHome(){
+  state.data=null;
+  state.selectedCode=null;
+  state.selectedCampaign=null;
+  $('rulesBackdrop')?.classList.add('hidden');
+  $('campaignResult').classList.add('hidden');
+  $('validationDashboard').classList.add('hidden');
+  $('campaignHome').classList.remove('hidden');
+  $('adminViewer')?.classList.add('hidden');
+  $('pageTitle').textContent='Campanhas ativas';
+  $('pageSubtitle').textContent='Escolha qual campanha tu quer visualizar.';
+  requestHeight();
+}
+function showResultShell(campaign){
+  state.selectedCode=campaign.code;
+  state.selectedCampaign=campaign;
+  $('campaignHome').classList.add('hidden');
+  $('campaignResult').classList.remove('hidden');
+  $('content').classList.add('hidden');
+  $('status').classList.remove('hidden');
+  $('status').innerHTML='<div><strong>Carregando resultado...</strong><p>Estamos consultando tua pontuação nesta campanha.</p><span class="tag">Consulta individual</span></div>';
+  $('selectedCampaign').textContent=`${campaign.name} · ${campaign.cycle}`;
+  $('pageTitle').textContent=campaign.name;
+  $('pageSubtitle').textContent=`Resultado individual · ${campaign.cycle}`;
+  requestHeight();
+}
+function setStatus(title,text,tag=''){
+  $('status').classList.remove('hidden');
+  $('content').classList.add('hidden');
+  $('status').innerHTML=`<div><strong>${esc(title)}</strong><p>${esc(text)}</p>${tag?`<span class="tag">${esc(tag)}</span>`:''}</div>`;
+  requestHeight();
+}
+function renderJsonCampaignManager(){
+  const panel=$('jsonCampaignManager');if(!panel)return;panel.classList.toggle('hidden',!state.isAdmin);if(!state.isAdmin)return;
+  const list=$('jsonCampaignConfigList');list.replaceChildren();
+  for(const item of state.jsonConfigs||[]){const row=document.createElement('div');row.className='json-campaign-row';const info=document.createElement('div');const title=document.createElement('strong');title.textContent=item.name||item.code;const sub=document.createElement('small');sub.textContent=(item.cycle||'')+' · '+(item.visible?'Visível para os usuários':'Oculta');info.append(title,sub);const button=document.createElement('button');button.type='button';button.className='btn';button.textContent=item.visible?'Ocultar campanha':'Exibir campanha';button.dataset.jsonVisibility=item.code;button.dataset.visible=String(!item.visible);row.append(info,button);list.append(row)}
+  if(state.jsonConfigStatus==='unavailable'){
+    const note=document.createElement('p');note.className='sub';note.setAttribute('role','status');note.textContent='A lista das campanhas existentes continua disponível. O cadastro JSON precisa da migração de campanhas no Supabase Rotina de Sucesso.';list.append(note);
+  }else if(!list.children.length){const note=document.createElement('p');note.className='sub';note.textContent='Nenhuma campanha JSON cadastrada.';list.append(note)}
+  list.querySelectorAll('[data-json-visibility]').forEach(button=>button.onclick=()=>parent.postMessage({type:'rds-campaign-json-visibility',code:button.dataset.jsonVisibility,visible:button.dataset.visible==='true'},'*'));
+}
+
+function renderCampaignList(){
+  $('campaignLoading').classList.add('hidden');
+  const grid=$('campaignGrid');
+  grid.innerHTML='';
+
+  if(!state.campaigns.length){
+    $('campaignEmpty').classList.remove('hidden');
+    grid.classList.add('hidden');
+    $('campaignCount').textContent='0 ativas';
+    return;
+  }
+
+  $('campaignEmpty').classList.add('hidden');
+  grid.classList.remove('hidden');
+  $('campaignCount').textContent=`${state.campaigns.length} ativa${state.campaigns.length===1?'':'s'}`;
+
+  state.campaigns.forEach(c=>{
+    const btn=document.createElement('button');
+    btn.type='button';
+    btn.className='campaign-card';
+    btn.dataset.code=c.code;
+    btn.innerHTML=`
+      <div class="campaign-card-top">
+        <span class="tag">Campanha</span>
+        <span class="active">${c.active===false?'Resultado anterior':'Ativa'}</span>
+      </div>
+      <strong>${esc(c.name)}</strong>
+      <span class="cycle">${esc(c.cycle||'')}</span>
+      <span class="period">${esc(monthName(c.startMonth))} → ${esc(monthName(c.endMonth))}</span>
+      <span class="open">Visualizar resultado <b>→</b></span>`;
+    btn.addEventListener('click',()=>selectCampaign(c));
+    grid.appendChild(btn);
+  });
+  requestHeight();
+}
+function selectCampaign(campaign){
+  showResultShell(campaign);
+  try{
+    parent.postMessage({type:'rds-campaign-select',campaignCode:campaign.code},'*');
+  }catch(_){}
+}
+
+function campaignRules(code){
+  if(code==='SOS_PREMIA_2025_2026'){
+    return {
+      title:'SOS Premia · Resultado 2025/2026',
+      items:[
+        ['Pontuação por vendas','Premiação média a partir de R$ 179: 2 pontos por venda. Abaixo de R$ 179: 1 ponto por venda.'],
+        ['Recompra','Cada recompra válida soma 1 ponto.'],
+        ['Meta DU individual','Ao atingir a Meta DU individual, soma 50 pontos.'],
+        ['CRM','Venda realizada para cliente do CRM lançada corretamente no sistema.'],
+        ['Plano de Voo','Resultado de 75 a 85: +10 pontos · 86 a 95: +20 pontos · 96 ou mais: +30 pontos.']
+      ],
+      note:'Os resultados exibidos na Rotina de Sucesso vêm da apuração oficial importada da campanha. A tela não recalcula nem altera a pontuação.'
+    };
+  }
+  return {
+    title:state.selectedCampaign?.name||'Campanha',
+    items:[['Regras','As regras desta campanha ainda não foram cadastradas nesta tela.']],
+    note:'O resultado individual permanece disponível normalmente.'
+  };
+}
+function openCampaignRules(){
+  if(!state.selectedCode)return;
+  const rules=campaignRules(state.selectedCode);
+  $('rulesTitle').textContent=rules.title;
+  $('rulesList').innerHTML=rules.items.map(([name,text])=>`<div class="rule-item"><strong>${esc(name)}</strong><span>${esc(text)}</span></div>`).join('');
+  $('rulesNote').textContent=rules.note||'';
+  $('rulesBackdrop').classList.remove('hidden');
+  requestHeight();
+}
+function closeCampaignRules(){
+  $('rulesBackdrop').classList.add('hidden');
+  requestHeight();
+}
+let heightFrame=0;
+function requestHeight(){
+  cancelAnimationFrame(heightFrame);
+  heightFrame=requestAnimationFrame(()=>{
+    const h=Math.max(document.documentElement.scrollHeight,document.body.scrollHeight);
+    try{parent.postMessage({type:'rds-campaign-height',height:h},'*')}catch(_){}
+  });
+}
+
+function filteredMonthly(){
+  if(!state.data)return [];
+  const all=state.data.monthly||[];
+  if(state.view==='mensal')return all.filter(r=>r.month===state.period);
+  if(state.view==='trimestre'){
+    const q=Number(state.period);
+    return all.filter(r=>Math.floor(MONTHS.indexOf(r.month)/3)===q);
+  }
+  return all;
+}
+function periodLabel(){
+  if(state.view==='mensal')return LABELS[MONTHS.indexOf(state.period)]||state.period;
+  if(state.view==='trimestre')return QUARTERS[Number(state.period)]||'Trimestre';
+  return 'Campanha completa';
+}
+function componentTotal(rows,key){return rows.reduce((s,r)=>s+Number(r[key]||0),0)}
+function render(){
+  if(!state.data)return;
+  const rows=filteredMonthly();
+  const label=periodLabel();
+
+  $('periodTotal').textContent=fmt(sumTotal(rows));
+  $('periodLabel').textContent=label;
+  $('monthCount').textContent=rows.filter(r=>Number(r.total)!==0).length;
+  $('criteriaCount').textContent=COMPONENTS.filter(([key])=>componentTotal(rows,key)!==0).length;
+  $('tableTotal').textContent=fmt(sumTotal(rows))+' pts';
+
+  $('tableTitle').textContent=state.view==='geral'?'Teus pontos, mês a mês':'De onde vêm os teus pontos';
+  $('tableSubtitle').textContent=state.view==='geral'?'Seleciona Mensal ou Trimestral para conferir os critérios.':label;
+  $('columnTitle').textContent=state.view==='geral'?'Mês':'Critério';
+  $('middleTitle').textContent=state.view==='geral'?'Trimestre da campanha':'Referência';
+
+  const body=$('rows');
+  body.innerHTML='';
+
+  if(state.view==='geral'){
+    MONTHS.forEach((month,i)=>{
+      const row=(state.data.monthly||[]).find(r=>r.month===month);
+      const tr=document.createElement('tr');
+      tr.innerHTML=`<td>${LABELS[i]}</td><td>${Math.floor(i/3)+1}º trimestre</td><td class="pts">${row?fmt(row.total)+' pts':'Sem registros'}</td>`;
+      body.appendChild(tr);
+    });
+    requestHeight();
+    return;
+  }
+
+  COMPONENTS.forEach(([key,name,description])=>{
+    const value=componentTotal(rows,key);
+    const tr=document.createElement('tr');
+    let extra=description;
+    if(key==='planPts'&&state.view==='mensal'&&rows[0]?.planSource)extra=rows[0].planSource;
+    tr.innerHTML=`<td>${esc(name)}<span class="detail">${esc(extra)}</span></td><td>${esc(label)}</td><td class="pts">${fmt(value)} pts</td>`;
+    body.appendChild(tr);
+  });
+  requestHeight();
+}
+function setView(v){
+  state.view=v;
+  document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===v));
+  const p=$('period');
+  p.innerHTML='';
+
+  if(v==='mensal'){
+    MONTHS.forEach((m,i)=>p.add(new Option(LABELS[i],m)));
+    state.period='2026-09';
+  }else if(v==='trimestre'){
+    QUARTERS.forEach((q,i)=>p.add(new Option(q,String(i))));
+    state.period='3';
+  }
+
+  $('periodWrap').classList.toggle('hidden',v==='geral');
+  if(v!=='geral')p.value=state.period;
+  render();
+}
+function requestRoutineClose(){
+  try{parent.postMessage({type:'rds-campaign-close'},'*')}catch(_){}
+  try{
+    if(parent!==window&&typeof parent.RDSCloseCampaigns==='function')parent.RDSCloseCampaigns();
+  }catch(_){}
+}
+
+
+
+function formatDateTime(v){
+  if(!v)return '—';
+  try{
+    return new Intl.DateTimeFormat('pt-BR',{
+      dateStyle:'short',
+      timeStyle:'short'
+    }).format(new Date(v));
+  }catch(_){return '—'}
+}
+
+function validationLabel(status){
+  if(status==='validated')return 'Validado';
+  if(status==='review_requested')return 'Revisão solicitada';
+  return 'Pendente';
+}
+
+function renderOwnValidation(payload){
+  const root=$('validationActions');
+  const own=payload?.isOwnResult===true;
+
+  if(!own){
+    root.classList.add('hidden');
+    return;
+  }
+
+  root.classList.remove('hidden');
+  state.validation=payload.validation||null;
+
+  const status=state.validation?.status||'pending';
+  const stateEl=$('validationState');
+  const validateBtn=$('validateResultBtn');
+  const reviewBtn=$('requestReviewBtn');
+
+  if(status==='validated'){
+    const when=formatDateTime(state.validation?.validated_at||state.validation?.validatedAt);
+    stateEl.innerHTML=`<span class="validation-pill validated">VALIDADO</span><span><b>Resultado confirmado.</b> Registrado em ${esc(when)}.</span>`;
+    validateBtn.disabled=true;
+    validateBtn.textContent='Resultado validado ✓';
+    reviewBtn.disabled=true;
+    return;
+  }
+
+  if(status==='review_requested'){
+    const when=formatDateTime(state.validation?.review_requested_at||state.validation?.reviewRequestedAt);
+    stateEl.innerHTML=`<span class="validation-pill review_requested">REVISÃO SOLICITADA</span><span><b>Revisão registrada.</b> Solicitação em ${esc(when)}. Depois de esclarecer, tu ainda podes validar o resultado.</span>`;
+    validateBtn.disabled=false;
+    validateBtn.textContent='Resultado validado';
+    reviewBtn.disabled=true;
+    reviewBtn.textContent='Revisão solicitada ✓';
+    return;
+  }
+
+  stateEl.innerHTML='<span class="validation-pill pending">PENDENTE</span><span>Aguardando tua confirmação.</span>';
+  validateBtn.disabled=false;
+  validateBtn.textContent='Resultado validado';
+  reviewBtn.disabled=false;
+  reviewBtn.textContent='Solicitar revisão';
+}
+
+function sendValidationAction(status){
+  if(!state.selectedCode)return;
+  const validateBtn=$('validateResultBtn');
+  const reviewBtn=$('requestReviewBtn');
+  validateBtn.disabled=true;
+  reviewBtn.disabled=true;
+
+  try{
+    parent.postMessage({
+      type:'rds-campaign-validation-action',
+      campaignCode:state.selectedCode,
+      status
+    },'*');
+  }catch(_){}
+}
+
+function openValidationDashboard(){
+  if(!state.isAdmin)return;
+
+  $('campaignHome').classList.add('hidden');
+  $('campaignResult').classList.add('hidden');
+  $('validationDashboard').classList.remove('hidden');
+  $('pageTitle').textContent='Validação de resultados por campanha';
+  $('pageSubtitle').textContent='Painel exclusivo Performance/Admin.';
+
+  const select=$('validationCampaignSelect');
+  select.innerHTML='';
+  state.campaigns.forEach(c=>{
+    const opt=new Option(`${c.name} · ${c.cycle||''}`,c.code);
+    select.add(opt);
+  });
+
+  const code=select.value||state.campaigns[0]?.code;
+  if(code)requestValidationDashboard(code);
+  requestHeight();
+}
+
+function requestValidationDashboard(code){
+  if(!state.isAdmin||!code)return;
+  $('validationList').innerHTML='<div class="validation-empty">Carregando validações...</div>';
+  const refreshBtn=$('refreshValidationDashboard');
+  if(refreshBtn){
+    refreshBtn.disabled=true;
+    refreshBtn.textContent='Atualizando...';
+  }
+  try{
+    parent.postMessage({
+      type:'rds-campaign-validation-dashboard-request',
+      campaignCode:code
+    },'*');
+  }catch(_){}
+}
+
+function filteredValidationRows(){
+  const q=($('validationSearch')?.value||'').trim().toLowerCase();
+  return (state.validationDashboardRows||[]).filter(r=>{
+    if(state.validationFilter!=='all'&&r.status!==state.validationFilter)return false;
+    if(!q)return true;
+    return [
+      r.wintourUser,
+      r.appUsername,
+      r.displayName,
+      r.primaryStore
+    ].join(' ').toLowerCase().includes(q);
+  });
+}
+
+function renderValidationDashboard(){
+  const rows=state.validationDashboardRows||[];
+  const validated=rows.filter(r=>r.status==='validated').length;
+  const review=rows.filter(r=>r.status==='review_requested').length;
+  const pending=rows.filter(r=>r.status==='pending').length;
+
+  $('validationTotal').textContent=String(rows.length);
+  $('validationValidated').textContent=String(validated);
+  $('validationReview').textContent=String(review);
+  $('validationPending').textContent=String(pending);
+
+  const visible=filteredValidationRows();
+  const list=$('validationList');
+
+  if(!visible.length){
+    list.innerHTML='<div class="validation-empty">Nenhum usuário corresponde ao filtro selecionado.</div>';
+    requestHeight();
+    return;
+  }
+
+  list.innerHTML=visible.map(r=>{
+    const date=r.status==='validated'
+      ? formatDateTime(r.validatedAt)
+      : r.status==='review_requested'
+        ? formatDateTime(r.reviewRequestedAt)
+        : '—';
+
+    const app=r.displayName
+      ? `${r.displayName}${r.appUsername&&r.appUsername!==r.displayName?' · '+r.appUsername:''}`
+      : (r.appUsername||'Sem vínculo com login');
+
+    return `<article class="validation-row">
+      <div class="user">
+        <strong>${esc(r.wintourUser)}</strong>
+        <span>${esc(app)}</span>
+      </div>
+      <div class="store">${esc(r.primaryStore||'Loja não informada')}</div>
+      <div><span class="validation-pill ${esc(r.status)}">${esc(validationLabel(r.status))}</span></div>
+      <div class="date">${esc(date)}</div>
+    </article>`;
+  }).join('');
+
+  requestHeight();
+}
+
+function renderAdminParticipants(payload){
+  const viewer=$('adminViewer');
+  const select=$('adminParticipant');
+
+  if(!payload?.adminMode){
+    state.adminMode=false;
+    viewer.classList.add('hidden');
+    return;
+  }
+
+  state.adminMode=true;
+  const participants=Array.isArray(payload.participants)?payload.participants:[];
+  const selected=payload.selectedWintourUser||'';
+
+  select.innerHTML='';
+  participants.forEach(p=>{
+    const opt=document.createElement('option');
+    opt.value=p.wintourUser||'';
+    opt.textContent=(p.wintourUser||'Usuário')+(p.primaryStore?' · '+p.primaryStore:'');
+    if(opt.value===selected)opt.selected=true;
+    select.appendChild(opt);
+  });
+
+  viewer.classList.remove('hidden');
+}
+
+let pendingCampaignConfig=null;
+async function readCampaignFile(file){
+ const readWithReader=()=>new Promise((resolve,reject)=>{
+  const reader=new FileReader();
+  reader.onload=()=>resolve(String(reader.result??''));
+  reader.onerror=()=>reject(new Error('Leitura pelo navegador falhou.'));
+  reader.onabort=()=>reject(new Error('Leitura cancelada.'));
+  try{reader.readAsText(file,'UTF-8')}catch(error){reject(error)}
+ });
+ try{return await readWithReader()}catch(readerError){
+  if(typeof file.text==='function')try{return await file.text()}catch(_){ }
+  throw new Error('Não foi possível ler “'+file.name+'”. Salve o JSON no dispositivo e selecione-o novamente.');
+ }
+}
+$('jsonCampaignFile')?.addEventListener('change',async e=>{const file=e.target.files?.[0];pendingCampaignConfig=null;$('jsonCampaignImport').disabled=true;if(!file){$('jsonCampaignStatus').textContent='Nenhum arquivo selecionado.';return}const selectedName=file.name;$('jsonCampaignStatus').textContent='Selecionado: '+selectedName+' · lendo arquivo…';try{if(file.size>262144)throw Error('O JSON ultrapassa 256 KB.');const config=JSON.parse(await readCampaignFile(file));if(!config||Array.isArray(config)||config.schema!=='rotina-sucesso.campaign.v1'||!/^[-a-z0-9_]{3,80}$/i.test(config.code||'')||!config.name||!config.cycle||!config.metric)throw Error('JSON de campanha inválido ou fora do padrão V1.');pendingCampaignConfig=config;$('jsonCampaignStatus').textContent='Selecionado: '+selectedName+' · pronto para incluir “'+config.name+'”.';$('jsonCampaignImport').disabled=false}catch(err){$('jsonCampaignStatus').textContent='Arquivo: '+selectedName+' · '+(err.message||'Não foi possível ler o JSON.');}});
+$('jsonCampaignImport')?.addEventListener('click',()=>{if(!state.isAdmin||!pendingCampaignConfig)return;$('jsonCampaignImport').disabled=true;$('jsonCampaignStatus').textContent='Salvando campanha…';parent.postMessage({type:'rds-campaign-json-save',config:pendingCampaignConfig},'*')});
+
+window.addEventListener('message',e=>{
+  if(e.source!==parent)return;
+
+  if(e.data?.type==='rds-campaign-request-height'){
+    requestHeight();
+    return;
+  }
+
+  if(e.data?.type==='rds-campaign-context'){
+    const u=e.data.user||{};
+    $('name').textContent=u.displayName||'Usuário logado';
+    $('unit').textContent=(u.unit||'Unidade')+(u.rank?' · '+u.rank:'');
+    $('avatar').textContent=initials(u.displayName);
+    state.isAdmin=u.isAdmin===true||u.role==='performance';
+    $('validationDashboardBtn').classList.toggle('visible',state.isAdmin);
+    renderJsonCampaignManager();
+  }
+
+  if(e.data?.type==='rds-campaign-json-save-result'){const p=e.data.payload||{};$('jsonCampaignStatus').textContent=p.ok?'Campanha JSON incluída e visível.':(p.message||'Não foi possível salvar a campanha.');if(p.ok){pendingCampaignConfig=null;$('jsonCampaignFile').value='';$('jsonCampaignImport').disabled=true}}
+  if(e.data?.type==='rds-campaign-json-visibility-result'){const p=e.data.payload||{};$('jsonCampaignStatus').textContent=p.ok?'Visibilidade da campanha atualizada.':(p.message||'Não foi possível alterar a visibilidade.')}
+
+  if(e.data?.type==='rds-campaign-list'){
+    const p=e.data.payload||{};
+    if(p.status==='loading'){
+      $('campaignLoading').classList.remove('hidden');
+      $('campaignEmpty').classList.add('hidden');
+      $('campaignGrid').classList.add('hidden');
+      $('campaignCount').textContent='Carregando...';
+      return;
+    }
+    if(p.status==='error'){
+      $('campaignLoading').classList.add('hidden');
+      $('campaignEmpty').classList.remove('hidden');
+      $('campaignGrid').classList.add('hidden');
+      $('campaignEmpty').innerHTML='<div><strong>Não foi possível carregar as campanhas.</strong><span>Tenta abrir Campanhas novamente.</span></div>';
+      $('campaignCount').textContent='Indisponível';
+      return;
+    }
+    if(p.status==='ok'){
+      state.campaigns=Array.isArray(p.campaigns)?p.campaigns:[];
+      state.jsonConfigs=Array.isArray(p.jsonConfigs)?p.jsonConfigs:[];
+      state.jsonConfigStatus=p.jsonConfigStatus||'ok';
+      renderJsonCampaignManager();
+      renderCampaignList();
+    }
+  }
+
+  if(e.data?.type==='rds-campaign-data'){
+    const p=e.data.payload||{};
+    if(p.campaignCode&&state.selectedCode&&p.campaignCode!==state.selectedCode)return;
+
+    if(p.status==='loading'){
+      setStatus('Carregando resultado...','Estamos consultando tua pontuação nesta campanha.','Consulta individual');
+      return;
+    }
+    if(p.status==='unavailable'){
+      setStatus('Campanha indisponível.','A campanha selecionada não está disponível para consulta.','Campanha');
+      return;
+    }
+    if(p.status==='unlinked'){
+      const name=p.campaign?.name||'esta campanha';
+      setStatus('Usuário ainda não vinculado.',`Não encontrei uma correspondência segura entre teu login e o usuário da campanha ${name}. Nenhum resultado foi exibido.`,'Proteção de dados');
+      return;
+    }
+    if(p.status==='error'){
+      setStatus('Não foi possível consultar teu resultado.','A consulta ao banco falhou. Volta para Campanhas e tenta novamente.','Erro de consulta');
+      return;
+    }
+    if(p.status==='ok'&&Array.isArray(p.monthly)){
+      state.data=p;
+      renderAdminParticipants(p);
+      renderOwnValidation(p);
+
+      if(p.adminMode){
+        const viewed=p.participant?.wintourUser||p.selectedWintourUser||'Usuário';
+        $('unit').textContent='Performance/Admin · Visualizando '+viewed;
+        $('heroLabel').textContent=`Total de ${viewed}`;
+        $('heroSideTitle').textContent='Visão administrativa.';
+        $('heroSideText').textContent='Seleciona qualquer participante desta campanha para consultar o resultado individual.';
+      }else{
+        if(p.participant){
+          $('name').textContent=p.participant.displayName||$('name').textContent;
+          $('unit').textContent=(p.participant.unit||'Unidade')+' · Wintour '+(p.participant.wintourUser||'—');
+          $('avatar').textContent=initials(p.participant.displayName);
+        }
+        $('heroLabel').textContent=`Teu total no ${p.campaign?.name||'resultado'}`;
+        $('heroSideTitle').textContent='Resultado individual.';
+        $('heroSideText').textContent='O acesso é baseado no usuário logado. Outros participantes não aparecem nesta tela.';
+      }
+
+      $('selectedCampaign').textContent=`${p.campaign?.name||'Campanha'} · ${p.campaign?.cycle||''}`;
+      $('campaignPeriod').textContent=`Campanha: ${monthName(p.campaign?.startMonth)} a ${monthName(p.campaign?.endMonth)}`;
+      $('status').classList.add('hidden');
+      $('content').classList.remove('hidden');
+      $('total').innerHTML=fmt(sumTotal(p.monthly))+' <span>pontos</span>';
+      setView('geral');
+    }
+
+  if(e.data?.type==='rds-campaign-validation-action-result'){
+    const p=e.data.payload||{};
+    if(p.campaignCode&&state.selectedCode&&p.campaignCode!==state.selectedCode)return;
+
+    if(p.status==='loading'){
+      return;
+    }
+
+    if(p.status==='error'){
+      renderOwnValidation({
+        isOwnResult:true,
+        validation:state.validation
+      });
+      alert(p.message||'Não foi possível registrar a confirmação.');
+      return;
+    }
+
+    if(p.status==='ok'){
+      const normalized=p.validation?{
+        status:p.validation.status,
+        validated_at:p.validation.validated_at,
+        review_requested_at:p.validation.review_requested_at
+      }:null;
+
+      state.validation=normalized;
+      renderOwnValidation({
+        isOwnResult:true,
+        validation:normalized
+      });
+
+      if(p.action==='review_requested'){
+        const performer=p.performer||{};
+        $('reviewPerformerName').textContent=performer.performerName||'Performer não definido para esta unidade';
+        $('reviewUnitName').textContent=performer.unitName
+          ? `Unidade: ${performer.unitName}`
+          : 'Procura a Gestão Comercial caso a unidade ainda não tenha Performer vinculado.';
+        $('reviewBackdrop').classList.remove('hidden');
+      }
+      requestHeight();
+    }
+  }
+
+  if(e.data?.type==='rds-campaign-validation-dashboard'){
+    const p=e.data.payload||{};
+    if(p.status==='loading'){
+      $('validationList').innerHTML='<div class="validation-empty">Carregando validações...</div>';
+      return;
+    }
+
+    const refreshBtn=$('refreshValidationDashboard');
+    if(refreshBtn){
+      refreshBtn.disabled=false;
+      refreshBtn.textContent='↻ Atualizar validações';
+    }
+
+    if(p.status==='error'){
+      $('validationList').innerHTML='<div class="validation-empty">Não foi possível carregar as validações desta campanha.</div>';
+      return;
+    }
+    if(p.status==='ok'){
+      state.validationDashboardRows=Array.isArray(p.rows)?p.rows:[];
+      state.validationDashboardCampaign=p.campaign||null;
+      $('validationLastUpdated').textContent='Última atualização: '+formatDateTime(p.loadedAt||new Date().toISOString());
+      renderValidationDashboard();
+    }
+  }
+
+  }
+});
+
+document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.view)));
+$('period').addEventListener('change',e=>{state.period=e.target.value;render()});
+$('validateResultBtn').addEventListener('click',()=>sendValidationAction('validated'));
+$('requestReviewBtn').addEventListener('click',()=>sendValidationAction('review_requested'));
+$('closeReviewMessage').addEventListener('click',()=>{$('reviewBackdrop').classList.add('hidden');requestHeight()});
+$('reviewBackdrop').addEventListener('click',e=>{if(e.target===$('reviewBackdrop')){$('reviewBackdrop').classList.add('hidden');requestHeight()}});
+$('validationDashboardBtn').addEventListener('click',openValidationDashboard);
+$('refreshValidationDashboard').addEventListener('click',()=>{
+  const code=$('validationCampaignSelect').value||state.validationDashboardCampaign?.code;
+  if(code)requestValidationDashboard(code);
+});
+$('backFromValidationDashboard').addEventListener('click',showHome);
+$('validationCampaignSelect').addEventListener('change',e=>requestValidationDashboard(e.target.value));
+$('validationSearch').addEventListener('input',renderValidationDashboard);
+document.querySelectorAll('[data-validation-filter]').forEach(btn=>btn.addEventListener('click',()=>{
+  state.validationFilter=btn.dataset.validationFilter||'all';
+  document.querySelectorAll('[data-validation-filter]').forEach(b=>b.classList.toggle('active',b===btn));
+  renderValidationDashboard();
+}));
+
+$('adminParticipant').addEventListener('change',e=>{
+  const wintourUser=e.target.value;
+  if(!state.selectedCode||!wintourUser)return;
+  try{
+    parent.postMessage({
+      type:'rds-campaign-user-select',
+      campaignCode:state.selectedCode,
+      wintourUser
+    },'*');
+  }catch(_){}
+});
+$('backToRoutine').addEventListener('click',requestRoutineClose);
+$('backToCampaigns').addEventListener('click',showHome);
+$('campaignRulesBtn').addEventListener('click',openCampaignRules);
+$('rulesClose').addEventListener('click',closeCampaignRules);
+$('rulesBackdrop').addEventListener('click',e=>{if(e.target===$('rulesBackdrop'))closeCampaignRules()});
+document.addEventListener('keydown',e=>{
+  if(e.key!=='Escape')return;
+  if(!$('reviewBackdrop').classList.contains('hidden')){
+    $('reviewBackdrop').classList.add('hidden');
+    requestHeight();
+    return;
+  }
+  if(!$('rulesBackdrop').classList.contains('hidden'))closeCampaignRules();
+});
+if('ResizeObserver' in window){
+  const ro=new ResizeObserver(requestHeight);
+  ro.observe(document.body);
+}
+window.addEventListener('load',requestHeight);
+setTimeout(requestHeight,80);
+</script>
+<style id="rds-global-progress-style">#rdsGlobalProgress{position:fixed;z-index:2147483000;inset:0 0 auto;height:3px;pointer-events:none;opacity:0;transition:opacity .18s;background:linear-gradient(90deg,#e43b32,#f0c96a,#60d6a0);background-size:200% 100%;animation:rdsprogress 1.05s linear infinite}#rdsGlobalProgress.on{opacity:1}@keyframes rdsprogress{to{background-position:-200% 0}}@media(prefers-reduced-motion:reduce){#rdsGlobalProgress{animation:none;background-size:100% 100%}}</style><script>(()=>{const d=document,b=d.createElement('div');b.id='rdsGlobalProgress';b.setAttribute('role','progressbar');b.setAttribute('aria-label','Carregando');b.setAttribute('aria-valuetext','Ação em andamento');d.body.append(b);let timer=0,pending=0;function show(){clearTimeout(timer);b.classList.add('on')}function done(){if(pending>0)return;timer=setTimeout(()=>b.classList.remove('on'),350)}d.addEventListener('click',e=>{if(e.target.closest('button,a,[role=button],input,select,textarea,summary,[role=tab]')){show();pending=0;done()}},true);d.addEventListener('change',e=>{if(e.target.matches('input,select,textarea')){show();done()}},true);const original=window.fetch;if(original)window.fetch=function(...args){show();pending++;return original.apply(this,args).finally(()=>{pending=Math.max(0,pending-1);done()})};window.addEventListener('pageshow',()=>{pending=0;done()})})();</script>
+</body>
+</html>
