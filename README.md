@@ -1,17 +1,12 @@
-# Portal Unificado do Agente — versão 14.1.12
+# Portal Unificado do Agente — versão 14.1.13
 
-## Correções do modo campanha
+## Referência de resultado no Modo Reunião
 
-- Corrigido o canal entre o painel e a tela de campanhas. A tela usa um iframe `data:` com origem isolada; o envio agora usa o destino compatível e cada lado valida a janela remetente.
-- A campanha histórica **SOS Premia · Resultado 2025/2026** continua disponível mesmo encerrada, desde que seu registro existente permaneça na tabela `campaigns`.
-- A falha na tabela de configurações JSON não impede a listagem de campanhas existentes. A gestão informa quando a migração JSON ainda não está disponível.
-- A leitura do arquivo JSON tenta `FileReader` primeiro, com alternativa via `file.text()`. O nome do arquivo selecionado continua visível e a inclusão só libera após validar o conteúdo.
-- A gestão autenticada mantém inclusão JSON e controle de visibilidade.
-- Mantidas as correções anteriores do modo reunião, da projeção em reais e da próxima faixa individual.
+- O card de referência consulta automaticamente as **seis competências completas anteriores** à competência selecionada. A busca não depende de meses já abertos no painel de resultados.
+- Para a pessoa, mostra a maior premiação individual encontrada no período e informa o mês correspondente. No contexto de loja, o rótulo identifica a melhor premiação da loja.
+- Meses com premiação pendente ou apuração incompleta não entram no maior resultado. Se não houver histórico completo, a tela informa se a consulta foi feita sem encontrar resultado ou se o histórico não pôde ser consultado.
+- Preservadas as correções do modo campanha da 14.1.12 e do restante do Modo Reunião.
 
 ## Publicação
 
-1. Envie ao GitHub o conteúdo de `Portal_14_1_12_GitHub.zip` e publique em **Preview** no Vercel.
-2. O ZIP não contém SQL, APK, `dist`, `.env` ou `node_modules`.
-3. **SQL opcional para a gestão JSON:** se `public.campaign_json_configs` já existe no Supabase **Rotina de Sucesso**, não execute nada. Se ainda não existe, execute `V14_1_12_CAMPANHAS_ROTINA.sql` no projeto Supabase Rotina de Sucesso. Não execute no projeto Comercial e não coloque o SQL dentro do ZIP do GitHub.
-4. A lista das campanhas existentes, incluindo o histórico SOS Premia, não depende dessa migração JSON.
+Envie o conteúdo de `Portal_14_1_13_GitHub.zip` ao GitHub e publique em **Preview** no Vercel. O ZIP não contém SQL, APK, `dist`, `.env` ou `node_modules`. Não há SQL novo nesta versão.

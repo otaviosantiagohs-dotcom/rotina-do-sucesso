@@ -9782,13 +9782,21 @@ function openV139Meeting(ctx,ym=from.slice(0,7)){
  modal.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();close()}});
  window.RDSV139.mountMeeting(host,{ctx,initial:ym,close,openAgent:(agent,m)=>openV139Meeting({kind:'agent',unit:ctx.unit,agent},m),
  load:async(m,context)=>{
-   const current=await meetingRequest(m);let previous=null,best=null;
-   const prev=new Date(m+'-15T12:00:00Z');prev.setUTCMonth(prev.getUTCMonth()-1);const prior=prev.toISOString().slice(0,7),bounds=businessMonthRange(prior),days=Number(current.revisao.range.to.slice(8));
+   const current=await meetingRequest(m);let previous=null,best=null,historyLoaded=false;
+   const monthOffset=(ym,delta)=>{const date=new Date(ym+'-15T12:00:00Z');date.setUTCMonth(date.getUTCMonth()+delta);return date.toISOString().slice(0,7)};
+   const prior=monthOffset(m,-1),bounds=businessMonthRange(prior),days=Number(current.revisao.range.to.slice(8));
    if(bounds){try{previous=await meetingRequest(prior,{from:prior+'-01',to:prior+'-'+String(Math.min(days,Number(bounds.to.slice(8)))).padStart(2,'0')})}catch{}}
-   // Best known result among full closed competencies already loaded in this session.
-   const past=[...liveResults.values()].filter(x=>x.revisao.competencia<m&&x.revisao.range?.from===x.revisao.competencia+'-01'&&x.revisao.range?.to===businessMonthRange(x.revisao.competencia)?.to);
-   for(const x of past){try{const d=window.RDSV139.meetingData(x,context);if(d.prize!=null&&!d.partial)best=best==null?d.prize:Math.max(best,d.prize)}catch{}}
-   return {current,previous,best};
+   // Fetch six full prior competencies directly; this must not depend on months open in the BI panel.
+   const historyMonths=Array.from({length:6},(_,i)=>monthOffset(m,-i-1));
+   const historyResults=await Promise.all(historyMonths.map(async ym=>{try{return {ym,result:await meetingRequest(ym)}}catch{return {ym,result:null}}}));
+   for(const {ym,result} of historyResults){
+     if(!result)continue;
+     const expected=businessMonthRange(ym);if(!expected||result.revisao?.range?.from!==ym+'-01'||result.revisao?.range?.to!==expected.to)continue;
+     historyLoaded=true;
+     try{const d=window.RDSV139.meetingData(result,context);if(d.sales>0&&d.prize!=null&&!d.partial&&(best==null||d.prize>best.value))best={value:d.prize,month:ym}}
+     catch{}
+   }
+   return {current,previous,best,bestHistoryAvailable:historyLoaded};
  },
  save:async p=>{const {data,error}=await window.RDSHost.db.rpc('v139_meeting_save',{p_commercial_unit:p.unit,p_subject_type:p.kind,p_agent:p.agent||null,p_competence:p.month+'-01',p_actions:p.actions,p_comment:p.comment,p_due:p.date,p_request:p.requestId});if(error)throw Error(error.message);if(!data?.id)throw Error('Registro não confirmado.');window.RDSCalendar?.refresh?.();return data;}
  });modal.querySelector('div')?.focus();
