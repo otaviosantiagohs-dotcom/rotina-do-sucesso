@@ -4298,238 +4298,51 @@ async function loadCampaignValidationDashboard(campaignCode){
 async function loadCampaignsMine(campaignCode,targetWintourUser){
   const code=String(campaignCode||'').trim();
   if(!code||!currentUser||currentUser.source!=='supabase')return;
-
   sendCampaignMessage('rds-campaign-data',{status:'loading',campaignCode:code});
-
   try{
-    const {data:campaign,error:campaignError}=await supabaseClient
-      .from('campaigns')
-      .select('id,code,name,cycle,start_month,end_month,updated_at')
-      .eq('code',code)
-      .maybeSingle();
-
-    if(campaignError||!campaign){
-      if(campaignError)console.error('Campanhas · campanha:',campaignError);
+    const {data,error}=await supabaseClient.auth.getSession();
+    if(error||!data?.session?.access_token)throw Error('Sessão expirada. Entre novamente.');
+    const params=new URLSearchParams({view:'results',code});
+    if(targetWintourUser)params.set('wintour_user',String(targetWintourUser));
+    const response=await fetch('/api/campaigns-admin?'+params.toString(),{headers:{Authorization:'Bearer '+data.session.access_token},cache:'no-store'});
+    const result=await response.json().catch(()=>({}));
+    if(response.status===404||result.status==='campaign_not_found'){
       sendCampaignMessage('rds-campaign-data',{status:'unavailable',campaignCode:code});
       return;
     }
-
+    if(!response.ok)throw Error(result.message||'Não foi possível consultar a campanha.');
+    const campaign=result.campaign||{};
+    if(result.status==='unlinked'){
+      sendCampaignMessage('rds-campaign-data',{status:'unlinked',campaignCode:code,campaign:{id:campaign.id,code:campaign.code,name:campaign.name,cycle:campaign.cycle}});
+      return;
+    }
+    if(result.status==='no_results'){
+      sendCampaignMessage('rds-campaign-data',{status:'no_results',campaignCode:code,campaign:{id:campaign.id,code:campaign.code,name:campaign.name,cycle:campaign.cycle},adminMode:currentUser.role==='performance'});
+      return;
+    }
+    if(result.status!=='ok')throw Error('Resposta da consulta da campanha inválida.');
     const isAdmin=currentUser.role==='performance';
-    let ownCampaignLink=null;
-    let ownValidation=null;
-
-    if(isAdmin){
-      const {data:ownLinkData,error:ownLinkError}=await supabaseClient
-        .from('campaign_user_links')
-        .select('wintour_user,link_method')
-        .eq('campaign_id',campaign.id)
-        .eq('user_id',currentUser.id)
-        .maybeSingle();
-
-      if(ownLinkError)console.error('Campanhas · vínculo próprio Admin:',ownLinkError);
-      ownCampaignLink=ownLinkData||null;
-      ownValidation=await campaignOwnValidation(campaign.id);
-    }
-
-    if(isAdmin){
-      // A campanha possui mais de 1.000 linhas. O PostgREST/Supabase pode
-      // limitar uma resposta a 1.000 registros, então buscamos em páginas
-      // para garantir que TODOS os participantes cheguem ao seletor do Admin.
-      const participantRows=[];
-      const pageSize=1000;
-      let pageStart=0;
-
-      while(true){
-        const {data:pageRows,error:participantError}=await supabaseClient
-          .from('campaign_results')
-          .select('wintour_user,primary_store')
-          .eq('campaign_id',campaign.id)
-          .order('wintour_user',{ascending:true})
-          .range(pageStart,pageStart+pageSize-1);
-
-        if(participantError){
-          console.error('Campanhas · participantes admin:',participantError);
-          sendCampaignMessage('rds-campaign-data',{status:'error',campaignCode:code});
-          return;
-        }
-
-        const batch=pageRows||[];
-        participantRows.push(...batch);
-
-        if(batch.length<pageSize)break;
-        pageStart+=pageSize;
-
-        // Proteção contra loop inesperado.
-        if(pageStart>20000)break;
-      }
-
-      const byUser=new Map();
-      participantRows.forEach(r=>{
-        const u=String(r.wintour_user||'').trim();
-        if(!u)return;
-        if(!byUser.has(u))byUser.set(u,{wintourUser:u,primaryStore:r.primary_store||''});
-      });
-
-      const participants=Array.from(byUser.values())
-        .sort((a,b)=>a.wintourUser.localeCompare(b.wintourUser,'pt-BR'));
-
-      if(!participants.length){
-        sendCampaignMessage('rds-campaign-data',{status:'unavailable',campaignCode:code});
-        return;
-      }
-
-      let selected=String(targetWintourUser||'').trim();
-      if(!participants.some(p=>p.wintourUser===selected)){
-        selected=participants[0].wintourUser;
-      }
-
-      const {data:rows,error:rowsError}=await supabaseClient
-        .from('campaign_results')
-        .select('month,wintour_user,sales_count,prem_total,prem_avg,rate,sales_pts,rep_pts,meta_pts,crm_pts,plan_pts,plan_score,plan_source,total,gru_sales,companies,crm_companies,primary_store')
-        .eq('campaign_id',campaign.id)
-        .eq('wintour_user',selected)
-        .order('month',{ascending:true});
-
-      if(rowsError){
-        console.error('Campanhas · resultados admin:',rowsError);
-        sendCampaignMessage('rds-campaign-data',{status:'error',campaignCode:code});
-        return;
-      }
-
-      const selectedInfo=participants.find(p=>p.wintourUser===selected)||{wintourUser:selected,primaryStore:''};
-
-      sendCampaignMessage('rds-campaign-data',{
-        status:'ok',
-        adminMode:true,
-        campaignCode:code,
-        participants,
-        selectedWintourUser:selected,
-        ownWintourUser:ownCampaignLink?.wintour_user||null,
-        isOwnResult:!!ownCampaignLink?.wintour_user&&selected===ownCampaignLink.wintour_user,
-        validation:ownCampaignLink?.wintour_user&&selected===ownCampaignLink.wintour_user?ownValidation:null,
-        campaign:{
-          code:campaign.code,
-          name:campaign.name,
-          cycle:campaign.cycle,
-          startMonth:campaign.start_month,
-          endMonth:campaign.end_month
-        },
-        participant:{
-          displayName:selected,
-          wintourUser:selected,
-          unit:selectedInfo.primaryStore||'Usuário da campanha',
-          linkMethod:'admin_view'
-        },
-        monthly:(rows||[]).map(r=>({
-          month:String(r.month||'').slice(0,7),
-          wintourUser:r.wintour_user,
-          salesCount:Number(r.sales_count||0),
-          premTotal:Number(r.prem_total||0),
-          premAvg:Number(r.prem_avg||0),
-          rate:Number(r.rate||0),
-          salesPts:Number(r.sales_pts||0),
-          repPts:Number(r.rep_pts||0),
-          metaPts:Number(r.meta_pts||0),
-          crmPts:Number(r.crm_pts||0),
-          planPts:Number(r.plan_pts||0),
-          planScore:r.plan_score==null?null:Number(r.plan_score),
-          planSource:r.plan_source||'',
-          total:Number(r.total||0),
-          gruSales:Number(r.gru_sales||0),
-          companies:r.companies||{},
-          crmCompanies:r.crm_companies||{},
-          primaryStore:r.primary_store||''
-        })),
-        updatedAt:campaign.updated_at||null
-      });
-      return;
-    }
-
-    const {data:link,error:linkError}=await supabaseClient
-      .from('campaign_user_links')
-      .select('wintour_user,link_method')
-      .eq('campaign_id',campaign.id)
-      .eq('user_id',currentUser.id)
-      .maybeSingle();
-
-    if(linkError){
-      console.error('Campanhas · vínculo:',linkError);
-      sendCampaignMessage('rds-campaign-data',{status:'error',campaignCode:code});
-      return;
-    }
-
-    if(!link?.wintour_user){
-      sendCampaignMessage('rds-campaign-data',{
-        status:'unlinked',
-        campaignCode:code,
-        campaign:{code:campaign.code,name:campaign.name,cycle:campaign.cycle}
-      });
-      return;
-    }
-
-    const {data:rows,error:rowsError}=await supabaseClient
-      .from('campaign_results')
-      .select('month,wintour_user,sales_count,prem_total,prem_avg,rate,sales_pts,rep_pts,meta_pts,crm_pts,plan_pts,plan_score,plan_source,total,gru_sales,companies,crm_companies,primary_store')
-      .eq('campaign_id',campaign.id)
-      .eq('wintour_user',link.wintour_user)
-      .order('month',{ascending:true});
-
-    if(rowsError){
-      console.error('Campanhas · resultados:',rowsError);
-      sendCampaignMessage('rds-campaign-data',{status:'error',campaignCode:code});
-      return;
-    }
-
-    const validation=await campaignOwnValidation(campaign.id);
-
-    sendCampaignMessage('rds-campaign-data',{
-      status:'ok',
-      adminMode:false,
-      isOwnResult:true,
-      ownWintourUser:link.wintour_user,
-      validation,
-      campaignCode:code,
-      campaign:{
-        code:campaign.code,
-        name:campaign.name,
-        cycle:campaign.cycle,
-        startMonth:campaign.start_month,
-        endMonth:campaign.end_month
-      },
-      participant:{
-        displayName:fullName(currentUser),
-        wintourUser:link.wintour_user,
-        unit:userDisplayUnitCode(currentUser),
-        linkMethod:link.link_method
-      },
-      monthly:(rows||[]).map(r=>({
-        month:String(r.month||'').slice(0,7),
-        wintourUser:r.wintour_user,
-        salesCount:Number(r.sales_count||0),
-        premTotal:Number(r.prem_total||0),
-        premAvg:Number(r.prem_avg||0),
-        rate:Number(r.rate||0),
-        salesPts:Number(r.sales_pts||0),
-        repPts:Number(r.rep_pts||0),
-        metaPts:Number(r.meta_pts||0),
-        crmPts:Number(r.crm_pts||0),
-        planPts:Number(r.plan_pts||0),
-        planScore:r.plan_score==null?null:Number(r.plan_score),
-        planSource:r.plan_source||'',
-        total:Number(r.total||0),
-        gruSales:Number(r.gru_sales||0),
-        companies:r.companies||{},
-        crmCompanies:r.crm_companies||{},
-        primaryStore:r.primary_store||''
-      })),
+    const ownValidation=await campaignOwnValidation(campaign.id);
+    const selected=result.selectedWintourUser||result.ownWintourUser||'';
+    const selectedInfo=(result.participants||[]).find(p=>p.wintourUser===selected)||{wintourUser:selected,primaryStore:''};
+    const rows=Array.isArray(result.rows)?result.rows:[];
+    const payload={
+      status:'ok',adminMode:isAdmin,campaignCode:code,
+      participants:Array.isArray(result.participants)?result.participants:[],
+      selectedWintourUser:selected,ownWintourUser:result.ownWintourUser||null,
+      isOwnResult:!!result.ownWintourUser&&selected===result.ownWintourUser,
+      validation:result.ownWintourUser&&selected===result.ownWintourUser?ownValidation:(!isAdmin?ownValidation:null),
+      campaign:{code:campaign.code,name:campaign.name,cycle:campaign.cycle,startMonth:campaign.start_month,endMonth:campaign.end_month},
+      participant:isAdmin?{displayName:selected,wintourUser:selected,unit:selectedInfo.primaryStore||'Usuário da campanha',linkMethod:'admin_view'}:{displayName:fullName(currentUser),wintourUser:result.ownWintourUser,unit:userDisplayUnitCode(currentUser),linkMethod:result.linkMethod},
+      monthly:rows.map(r=>({month:String(r.month||'').slice(0,7),wintourUser:r.wintour_user,salesCount:Number(r.sales_count||0),premTotal:Number(r.prem_total||0),premAvg:Number(r.prem_avg||0),rate:Number(r.rate||0),salesPts:Number(r.sales_pts||0),repPts:Number(r.rep_pts||0),metaPts:Number(r.meta_pts||0),crmPts:Number(r.crm_pts||0),planPts:Number(r.plan_pts||0),planScore:r.plan_score==null?null:Number(r.plan_score),planSource:r.plan_source||'',total:Number(r.total||0),gruSales:Number(r.gru_sales||0),companies:r.companies||{},crmCompanies:r.crm_companies||{},primaryStore:r.primary_store||''})),
       updatedAt:campaign.updated_at||null
-    });
+    };
+    sendCampaignMessage('rds-campaign-data',payload);
   }catch(err){
-    console.error('Campanhas · falha inesperada:',err);
+    console.error('Campanhas · falha na consulta autenticada:',err);
     sendCampaignMessage('rds-campaign-data',{status:'error',campaignCode:code});
   }
 }
-
 
 function adjustCampaignFrameHeight(rawHeight){
   const shell=document.querySelector('.campaigns-frame-shell');

@@ -258,7 +258,7 @@ tfoot td{border-bottom:0;background:var(--panel2);font-weight:900}
     .admin-viewer{align-items:stretch;flex-direction:column;padding:12px}
     .admin-viewer .admin-tag{align-self:flex-start}
   }
-.campaign-action-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0}.json-campaign-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}.json-campaign-row strong,.json-campaign-row small{display:block}.json-campaign-row small{color:var(--muted);margin-top:4px}.json-campaign-row button{white-space:nowrap}
+.campaign-action-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0}.json-campaign-paste{display:block;width:100%;min-height:140px;margin-top:10px;padding:12px;border:1px solid var(--line2);border-radius:10px;background:var(--field);color:var(--text);font:12px/1.5 ui-monospace,monospace;resize:vertical}.json-campaign-paste.hidden{display:none}.json-campaign-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}.json-campaign-row strong,.json-campaign-row small{display:block}.json-campaign-row small{color:var(--muted);margin-top:4px}.json-campaign-row button{white-space:nowrap}
 </style>
 <style>html,body{max-width:100%;overflow-x:hidden} @media(max-width:600px){.table-wrap{overflow:auto;max-width:100%}}</style></head>
 <body>
@@ -296,7 +296,7 @@ tfoot td{border-bottom:0;background:var(--panel2);font-weight:900}
 
     <section class="panel hidden" id="jsonCampaignManager" aria-label="Gerenciar campanhas JSON">
       <div class="campaign-home-head"><div><h2>Campanhas JSON</h2><p>Importe um arquivo JSON de campanha e altere sua visibilidade sem apagar a configuração.</p></div></div>
-      <div class="campaign-action-row"><label class="btn" for="jsonCampaignFile">Selecionar arquivo JSON</label><input id="jsonCampaignFile" type="file" accept="application/json,.json" aria-label="Selecionar arquivo JSON"><button class="btn" id="jsonCampaignImport" type="button" disabled>Incluir campanha</button><span class="sub" id="jsonCampaignStatus" role="status">Nenhum arquivo selecionado.</span></div>
+      <div class="campaign-action-row"><label class="btn" for="jsonCampaignFile">Selecionar arquivo JSON</label><input id="jsonCampaignFile" type="file" accept="application/json,.json" aria-label="Selecionar arquivo JSON"><button class="btn" id="jsonCampaignImport" type="button" disabled>Incluir campanha</button><span class="sub" id="jsonCampaignStatus" role="status">Nenhum arquivo selecionado.</span></div><label id="jsonCampaignPasteLabel" class="sub hidden" for="jsonCampaignPaste">Alternativa: cole aqui o conteúdo do arquivo JSON.</label><textarea class="json-campaign-paste hidden" id="jsonCampaignPaste" rows="6" spellcheck="false" aria-label="Conteúdo JSON da campanha" placeholder="Cole aqui o conteúdo completo do arquivo CNTACORDO_Campanha_Teste_v1.json"></textarea>
       <div id="jsonCampaignConfigList" class="campaign-grid"></div>
     </section>
 
@@ -917,7 +917,10 @@ async function readCampaignFile(file){
   throw new Error('Não foi possível ler “'+file.name+'”. Salve o JSON no dispositivo e selecione-o novamente.');
  }
 }
-$('jsonCampaignFile')?.addEventListener('change',async e=>{const file=e.target.files?.[0];pendingCampaignConfig=null;$('jsonCampaignImport').disabled=true;if(!file){$('jsonCampaignStatus').textContent='Nenhum arquivo selecionado.';return}const selectedName=file.name;$('jsonCampaignStatus').textContent='Selecionado: '+selectedName+' · lendo arquivo…';try{if(file.size>262144)throw Error('O JSON ultrapassa 256 KB.');const config=JSON.parse(await readCampaignFile(file));if(!config||Array.isArray(config)||config.schema!=='rotina-sucesso.campaign.v1'||!/^[-a-z0-9_]{3,80}$/i.test(config.code||'')||!config.name||!config.cycle||!config.metric)throw Error('JSON de campanha inválido ou fora do padrão V1.');pendingCampaignConfig=config;$('jsonCampaignStatus').textContent='Selecionado: '+selectedName+' · pronto para incluir “'+config.name+'”.';$('jsonCampaignImport').disabled=false}catch(err){$('jsonCampaignStatus').textContent='Arquivo: '+selectedName+' · '+(err.message||'Não foi possível ler o JSON.');}});
+function validateCampaignConfig(config){if(!config||Array.isArray(config)||config.schema!=='rotina-sucesso.campaign.v1'||!/^[-a-z0-9_]{3,80}$/i.test(config.code||'')||!config.name||!config.cycle||!config.metric)throw Error('JSON de campanha inválido ou fora do padrão V1.');return config}
+function updateCampaignConfigText(text,label){try{const config=validateCampaignConfig(JSON.parse(text));pendingCampaignConfig=config;$('jsonCampaignImport').disabled=false;$('jsonCampaignStatus').textContent=label+' · pronto para incluir “'+config.name+'”.'}catch(error){pendingCampaignConfig=null;$('jsonCampaignImport').disabled=true;$('jsonCampaignStatus').textContent=error instanceof SyntaxError?'O texto colado ainda não forma um JSON válido.':error.message}}
+$('jsonCampaignFile')?.addEventListener('change',async e=>{const file=e.target.files?.[0];pendingCampaignConfig=null;$('jsonCampaignImport').disabled=true;if(!file){$('jsonCampaignStatus').textContent='Nenhum arquivo selecionado.';return}const selectedName=file.name;$('jsonCampaignPaste').value='';$('jsonCampaignPaste').classList.add('hidden');$('jsonCampaignPasteLabel').classList.add('hidden');$('jsonCampaignStatus').textContent='Selecionado: '+selectedName+' · lendo arquivo…';try{if(file.size>262144)throw Error('O JSON ultrapassa 256 KB.');const config=validateCampaignConfig(JSON.parse(await readCampaignFile(file)));pendingCampaignConfig=config;$('jsonCampaignStatus').textContent='Selecionado: '+selectedName+' · pronto para incluir “'+config.name+'”.';$('jsonCampaignImport').disabled=false}catch(err){$('jsonCampaignPasteLabel').classList.remove('hidden');$('jsonCampaignPaste').classList.remove('hidden');$('jsonCampaignStatus').textContent='O navegador não conseguiu ler “'+selectedName+'”. Cole o conteúdo do JSON no campo abaixo para continuar.';requestHeight()}});
+$('jsonCampaignPaste')?.addEventListener('input',e=>updateCampaignConfigText(e.target.value,'JSON colado'));
 $('jsonCampaignImport')?.addEventListener('click',()=>{if(!state.isAdmin||!pendingCampaignConfig)return;$('jsonCampaignImport').disabled=true;$('jsonCampaignStatus').textContent='Salvando campanha…';parent.postMessage({type:'rds-campaign-json-save',config:pendingCampaignConfig},'*')});
 
 window.addEventListener('message',e=>{
@@ -938,7 +941,7 @@ window.addEventListener('message',e=>{
     renderJsonCampaignManager();
   }
 
-  if(e.data?.type==='rds-campaign-json-save-result'){const p=e.data.payload||{};$('jsonCampaignStatus').textContent=p.ok?'Campanha JSON incluída e visível.':(p.message||'Não foi possível salvar a campanha.');if(p.ok){pendingCampaignConfig=null;$('jsonCampaignFile').value='';$('jsonCampaignImport').disabled=true}}
+  if(e.data?.type==='rds-campaign-json-save-result'){const p=e.data.payload||{};$('jsonCampaignStatus').textContent=p.ok?'Campanha JSON incluída e visível.':(p.message||'Não foi possível salvar a campanha.');$('jsonCampaignImport').disabled=!!pendingCampaignConfig;if(p.ok){pendingCampaignConfig=null;$('jsonCampaignFile').value='';$('jsonCampaignPaste').value='';$('jsonCampaignPaste').classList.add('hidden');$('jsonCampaignPasteLabel').classList.add('hidden');$('jsonCampaignImport').disabled=true}}
   if(e.data?.type==='rds-campaign-json-visibility-result'){const p=e.data.payload||{};$('jsonCampaignStatus').textContent=p.ok?'Visibilidade da campanha atualizada.':(p.message||'Não foi possível alterar a visibilidade.')}
 
   if(e.data?.type==='rds-campaign-list'){
@@ -977,6 +980,11 @@ window.addEventListener('message',e=>{
     }
     if(p.status==='unavailable'){
       setStatus('Campanha indisponível.','A campanha selecionada não está disponível para consulta.','Campanha');
+      return;
+    }
+    if(p.status==='no_results'){
+      const name=p.campaign?.name||'Esta campanha';
+      setStatus('Campanha incluída, sem resultados ainda.',`${name} foi cadastrada corretamente, mas não há resultados carregados para ${p.campaign?.cycle||'o período selecionado'}. A inclusão do JSON configura a campanha; os resultados precisam ser consultados na fonte ou carregados para esta campanha.`,'Sem resultados');
       return;
     }
     if(p.status==='unlinked'){
