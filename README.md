@@ -1,13 +1,11 @@
-# Portal Unificado do Agente — versão 14.1.5
+# Portal Unificado do Agente — versão 14.1.6
 
-## Ajustes do Modo Reunião
+## Correção do Modo Reunião individual
 
-- Removido o seletor manual de cenário positivo/negativo. A leitura de atenção continua sendo definida automaticamente pelos dados da competência.
-- A tela agora começa pelo atingimento da meta da loja ou do agente: percentual, base atual, meta, projeção de fechamento e saldo até a meta. A premiação não ocupa o destaque principal.
-- No contexto de loja, o bloco de premiação deixa de substituir o atingimento da meta. No contexto do agente, faixa atual, próxima faixa, premiação parcial e saldo para avançar ficam em um bloco secundário.
-- Mantidos os controles de competência, a missão calculada para o restante do mês, os insights e o registro de Próxima Ação.
-- Mantida a abertura do Modo Reunião sobreposta ao portal.
+- Corrigido o vínculo entre o nome exibido no painel e o nome do agente retornado pela apuração. O Modo Reunião agora recebe o nome canônico associado ao registro selecionado.
+- A busca individual aceita diferenças de acentuação, maiúsculas/minúsculas e espaços, mantendo a unidade como parte obrigatória da correspondência. Isso evita abrir dados de outro agente ou loja.
+- A consulta comercial e o banco de dados não foram alterados; esta correção é somente no código da aplicação. Não é necessário executar SQL.
 
 ## Aplicar
 
-Substitua os arquivos do repositório pelo conteúdo de `Portal_14_1_5_GitHub.zip`, faça commit e confira o deploy **Preview** no Vercel. O ZIP não contém `dist`, APK, credenciais, `.env` nem SQL. Não é necessário executar SQL para estes ajustes de apresentação.
+Substitua os arquivos do repositório pelo conteúdo de `Portal_14_1_6_GitHub.zip`, faça commit e confira o deploy **Preview** no Vercel. O ZIP contém apenas os arquivos de publicação e configuração do projeto; não inclui `dist`, SQL, APK, credenciais, `.env` ou `node_modules`.

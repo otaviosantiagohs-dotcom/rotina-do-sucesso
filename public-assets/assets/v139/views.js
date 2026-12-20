@@ -53,7 +53,7 @@ function mountIndividual(host,{agent:a,sales,range,month,services=[],name,accent
 }
 const line=(a,b)=>'<div class="line"><span>'+esc(a)+'</span><b>'+esc(b)+'</b></div>',card=(c,h)=>'<section class="card '+c+'">'+h+'</section>',big=(v,c='')=>'<div class="big '+c+'">'+esc(v)+'</div>',label=s=>'<div class="label">'+esc(s)+'</div>';
 function meetingData(result,ctx){
- const rev=result.revisao,range=rev.range,as=rev.agentes.filter(a=>a.unidade===ctx.unit&&(ctx.kind==='store'||a.nome===ctx.agent)),store=rev.lojas.find(x=>x.unidade===ctx.unit),a=as[0],cap=ctx.kind==='store';
+ const rev=result.revisao,range=rev.range,cap=ctx.kind==='store',unitAgents=rev.agentes.filter(a=>String(a.unidade)===String(ctx.unit)),normalizeAgentName=value=>String(value??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim().toLocaleLowerCase('pt-BR'),a=cap?null:(unitAgents.find(x=>String(x.nome)===String(ctx.agent))||unitAgents.find(x=>normalizeAgentName(x.nome)===normalizeAgentName(ctx.agent))),as=cap?unitAgents:(a?[a]:[]),store=rev.lojas.find(x=>String(x.unidade)===String(ctx.unit));
  if(cap?!store:!a)throw Error('Não há registros para este contexto.');
  const rows=(result.ledger||[]).filter(x=>x.counted&&(cap?x.unit===ctx.unit:ownParts(x,a).length||(x.unit===ctx.unit&&[x.promoter,x.issuer,x.plusAgent].includes(a.nome))));
  const tariff=cap?sum(rows,x=>x.financial?.tarifa):sum(rows.flatMap(x=>ownParts(x,a)),p=>p.tariffShare);
