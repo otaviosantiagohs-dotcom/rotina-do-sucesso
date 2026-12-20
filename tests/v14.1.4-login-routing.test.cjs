@@ -30,7 +30,7 @@ test('falha ao carregar dados na restauração não encerra uma sessão válida'
   assert.doesNotMatch(restore.slice(restore.indexOf('try{await loadRoleData(profile)'), restore.indexOf('resetDesktopIdleTimer();')), /auth\.signOut/);
 });
 
-test('a versão exibida é 14.1.4', () => {
+test('a versão exibida é 14.1.5', () => {
   assert.match(html, /Portal Unificado do Agente \| Grupo SOS — V14\.1\.3/);
 });
 

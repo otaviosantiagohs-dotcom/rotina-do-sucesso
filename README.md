@@ -1,20 +1,13 @@
-# Portal Unificado do Agente — versão 14.1.4
+# Portal Unificado do Agente — versão 14.1.5
 
-## Correção desta versão
+## Ajustes do Modo Reunião
 
-O Modo Reunião era criado dentro do painel Comercial. Esse painel pode formar uma camada de empilhamento própria ou limitar elementos fixos, fazendo a reunião aparecer por trás das telas abertas. Agora o modal é anexado diretamente ao `document.body`, fora do painel, e usa uma camada superior para cobrir a interface inteira. Ao fechar, a rolagem é restaurada e o foco retorna ao botão que abriu a reunião.
-
-Esta versão preserva as correções de login e da versão 14.1.3, que impediu o JavaScript principal de ser encerrado pela marcação HTML da exportação Excel. **Não é necessário executar SQL para estas correções.**
-
-## Arquivos
-
-- `Portal_14_1_4_GitHub.zip`: conteúdo para enviar à raiz do repositório GitHub.
-- `README_14_1_4.md`: instruções e resumo da versão.
+- Removido o seletor manual de cenário positivo/negativo. A leitura de atenção continua sendo definida automaticamente pelos dados da competência.
+- A tela agora começa pelo atingimento da meta da loja ou do agente: percentual, base atual, meta, projeção de fechamento e saldo até a meta. A premiação não ocupa o destaque principal.
+- No contexto de loja, o bloco de premiação deixa de substituir o atingimento da meta. No contexto do agente, faixa atual, próxima faixa, premiação parcial e saldo para avançar ficam em um bloco secundário.
+- Mantidos os controles de competência, a missão calculada para o restante do mês, os insights e o registro de Próxima Ação.
+- Mantida a abertura do Modo Reunião sobreposta ao portal.
 
 ## Aplicar
 
-1. Substitua os arquivos do repositório pelo conteúdo do ZIP e faça commit.
-2. Aguarde o deploy **Preview** no Vercel.
-3. Abra o Preview e confirme que o Modo Reunião cobre as telas abertas e pode ser fechado normalmente.
-
-O ZIP não contém `dist`, APK, credenciais, `.env` ou arquivos SQL. O Vercel deve executar `npm run build` e publicar `dist`. Mantenha as variáveis de ambiente já usadas pelo projeto configuradas no ambiente **Preview**.
+Substitua os arquivos do repositório pelo conteúdo de `Portal_14_1_5_GitHub.zip`, faça commit e confira o deploy **Preview** no Vercel. O ZIP não contém `dist`, APK, credenciais, `.env` nem SQL. Não é necessário executar SQL para estes ajustes de apresentação.

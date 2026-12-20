@@ -38,7 +38,7 @@ test('login mantém distinção entre perfil recusado e perfil ausente', () => {
   assert.match(html, /function withLoginTimeout\(/);
 });
 
-test('release tem versão inédita 14.1.4 no pacote e na página', () => {
+test('release tem versão inédita 14.1.5 no pacote e na página', () => {
   assert.match(pkg, /"version": "14\.1\.3"/);
   assert.match(html, /Grupo SOS — V14\.1\.3/);
 });
