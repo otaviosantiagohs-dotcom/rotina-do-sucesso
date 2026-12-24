@@ -1,20 +1,21 @@
-# Portal Unificado do Agente — versão 14.2.9
+# Portal Unificado do Agente — versão 14.2.11
 
 ## Ajustes desta versão
 
-- As tabelas de detalhamento por categoria usam colunas proporcionais, espaçamento menor e quebra de texto para reduzir a rolagem lateral sem alterar as demais tabelas.
-- O catálogo pessoal de avatares exibe avatares padrão e os avatares concedidos à própria conta. Avatares exclusivos de outras contas não aparecem como opção para equipar.
-- O painel Arsenal do Player continua disponível aos agentes; a aba Conquistas mostra os avatares recebidos pela conta conectada.
+- As tabelas de detalhamento por categoria agora têm larguras proporcionais e compactas. A regra final remove o mínimo antigo de 560 px, impede valores de quebrarem e elimina a rolagem lateral nesses cards.
+- No Arsenal do Player, **Meus avatares** lista avatares padrão e exclusivos concedidos à conta conectada. Avatares exclusivos de outras contas não aparecem como opção para equipar.
+- Em **Conquistas**, o painel compartilhado permite selecionar um jogador e consultar os avatares que recebeu.
 - CNTACORDO continua nativa no portal e não usa ZIP nem SQL.
 
 ## Publicação
 
-1. Extraia `Portal_14_2_9_GitHub.zip` na branch de homologação/Preview, preservando os caminhos.
-2. Faça commit e confira as tabelas de detalhes em desktop e mobile.
-3. Confira em duas contas que cada Arsenal mostra somente seus próprios avatares exclusivos e que o painel Player continua acessível aos agentes.
+1. Extraia `Portal_14_2_11_GitHub.zip` na branch de homologação/Preview, preservando os caminhos.
+2. Confira os cards de detalhes em desktop e mobile: as colunas devem caber no card, sem corte horizontal e sem quebrar valores.
+3. Abra **Player → Arsenal do Player → Conquistas**, selecione dois jogadores e confirme que a lista acompanha a seleção.
+4. Confirme que cada conta só pode equipar avatares exclusivos concedidos a ela.
 
 ## Banco e validação
 
-- Nenhuma migração SQL, credencial ou variável de ambiente foi alterada.
-- `npm run build` concluiu as verificações internas da versão 14.2.9.
+- Nenhum SQL, credencial ou variável de ambiente foi alterado.
+- `npm run build` concluiu as verificações internas da versão 14.2.11.
 - `node --check api/campaigns-admin.js` passou.
