@@ -7,7 +7,7 @@
 <meta name="rotina-supabase-publishable-key" content="">
 <meta content="default-src 'self'; object-src 'none'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'none'; frame-src 'self' data: blob:; font-src 'self' data:; form-action 'none'; base-uri 'none'" http-equiv="Content-Security-Policy"/><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
 <meta charset="utf-8"/><meta content="#050608" name="theme-color"><meta content="dark light" name="color-scheme"/><meta content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1" name="viewport"/>
-<title>Portal Unificado do Agente | Grupo SOS — V14.2.4</title>
+<title>Portal Unificado do Agente | Grupo SOS — V14.2.5</title>
 <script>/* V9 — tema aplicado antes da pintura (evita piscar) */(function(){var t='dark';try{var s=localStorage.getItem('rds-theme');if(s==='light'||s==='dark')t=s}catch(e){}document.documentElement.setAttribute('data-theme',t);var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',t==='light'?'#f2f0ec':'#050608')})();</script>
 <style>
 :root{--bg:#0b0e12;--panel:#12171d;--panel2:#171d24;--line:#27303a;--text:#f5f7fa;--muted:#8d98a5;--red:#e43b32;--green:#61d394;--amber:#e9b45d}
@@ -4127,14 +4127,17 @@ async function campaignsAdminRequest(payload){
   const result=await response.json().catch(()=>({}));if(!response.ok)throw Error(result.message||'Não foi possível acessar a gestão de campanhas.');return result;
 }
 async function loadActiveCampaigns(){
+  const requestEpoch=campaignRequestEpoch,requestUserId=String(currentUser?.id||currentUser?.user_id||'');
   if(!currentUser||currentUser.source!=='supabase'){
     sendCampaignMessage('rds-campaign-list',{status:'error',campaigns:[]});return;
   }
   sendCampaignMessage('rds-campaign-list',{status:'loading',campaigns:[]});
   try{
     const result=await campaignsAdminRequest();
+    if(requestEpoch!==campaignRequestEpoch||!currentUser||String(currentUser.id||currentUser.user_id||'')!==requestUserId)return;
     sendCampaignMessage('rds-campaign-list',{status:'ok',campaigns:Array.isArray(result.campaigns)?result.campaigns:[],jsonConfigs:Array.isArray(result.jsonConfigs)?result.jsonConfigs:[],jsonConfigStatus:result.jsonConfigStatus||'ok'});
   }catch(err){
+    if(requestEpoch!==campaignRequestEpoch||!currentUser||String(currentUser.id||currentUser.user_id||'')!==requestUserId)return;
     console.error('Campanhas · lista:',err);
     sendCampaignMessage('rds-campaign-list',{status:'error',campaigns:[]});
   }
@@ -4307,18 +4310,24 @@ async function loadCampaignValidationDashboard(campaignCode){
 }
 
 
+let campaignRequestEpoch=0;
 async function loadCampaignsMine(campaignCode,targetWintourUser,targetMonth){
+  const requestEpoch=++campaignRequestEpoch;
+  const requestUserId=String(currentUser?.id||currentUser?.user_id||'');
   const code=String(campaignCode||'').trim();
   if(!code||!currentUser||currentUser.source!=='supabase')return;
   sendCampaignMessage('rds-campaign-data',{status:'loading',campaignCode:code});
   try{
     const {data,error}=await supabaseClient.auth.getSession();
     if(error||!data?.session?.access_token)throw Error('Sessão expirada. Entre novamente.');
+    const sessionToken=data.session.access_token;
+    if(requestEpoch!==campaignRequestEpoch||!currentUser||String(currentUser.id||currentUser.user_id||'')!==requestUserId)return;
     const params=new URLSearchParams({view:'results',code});
     if(targetWintourUser)params.set('wintour_user',String(targetWintourUser));
     if(targetMonth)params.set('month',String(targetMonth));
-    const response=await fetch('/api/campaigns-admin?'+params.toString(),{headers:{Authorization:'Bearer '+data.session.access_token},cache:'no-store'});
+    const response=await fetch('/api/campaigns-admin?'+params.toString(),{headers:{Authorization:'Bearer '+sessionToken,'Cache-Control':'no-cache'},cache:'no-store',credentials:'same-origin'});
     const result=await response.json().catch(()=>({}));
+    if(requestEpoch!==campaignRequestEpoch||!currentUser||String(currentUser.id||currentUser.user_id||'')!==requestUserId)return;
     if(response.status===404||result.status==='campaign_not_found'){
       sendCampaignMessage('rds-campaign-data',{status:'unavailable',campaignCode:code});
       return;
@@ -4360,6 +4369,7 @@ async function loadCampaignsMine(campaignCode,targetWintourUser,targetMonth){
     };
     sendCampaignMessage('rds-campaign-data',payload);
   }catch(err){
+    if(requestEpoch!==campaignRequestEpoch||!currentUser||String(currentUser.id||currentUser.user_id||'')!==requestUserId)return;
     console.error('Campanhas · falha na consulta autenticada:',err);
     sendCampaignMessage('rds-campaign-data',{status:'error',campaignCode:code});
   }
@@ -4380,6 +4390,7 @@ function adjustCampaignFrameHeight(rawHeight){
 
 function openCampaignsPage(){
   if(!currentUser)return;
+  campaignRequestEpoch++;
   campaignsReturnState=captureCampaignsReturnState();
   ['collab','manager','managerGoals','performance','campaigns'].forEach(x=>$('#'+x).classList.add('hidden'));
   $('#campaigns').classList.remove('hidden');
@@ -4395,14 +4406,12 @@ function openCampaignsPage(){
   $('#clearDay').classList.add('hidden');
 
   const frame=$('#campaignsFrame');
-  if(frame && !frame.src)frame.src=frame.dataset.src;
-  setTimeout(()=>{
-    sendCampaignsContext();
-    loadActiveCampaigns();
-  },50);
+  if(frame){const base=frame.dataset.src||'/campaigns.html';frame.src=base+(base.includes('?')?'&':'?')+'open='+Date.now();}
+  else{sendCampaignsContext();loadActiveCampaigns();}
 }
 
 function closeCampaignsPage(){
+  campaignRequestEpoch++;
   const campaignShell=document.querySelector('.campaigns-frame-shell');
   if(campaignShell)campaignShell.style.height='';
   $('#campaignsGlobalBtn').classList.remove('active');
@@ -4427,6 +4436,7 @@ $('#campaignsGlobalBtn')?.addEventListener('click',()=>{
 });
 $('#campaignsBackGlobalBtn')?.addEventListener('click',()=>{closeCampaignsPage();window.RDSMissionNavigate?.('inicio');});
 $('#campaignsFrame')?.addEventListener('load',()=>{
+  if($('#campaigns').classList.contains('hidden')||!currentUser)return;
   sendCampaignsContext();
   loadActiveCampaigns();
 });
@@ -4517,6 +4527,7 @@ $$('[data-manager-mode]').forEach(b=>{
 });
 
 function showLogin(){
+  campaignRequestEpoch++;
   stopAdminAlertChannels();
   window.LiveDashboardBridge?.stopSession?.();
   if(window.RDSExcelAccess)window.RDSExcelAccess.apply(null);
@@ -4815,6 +4826,7 @@ async function restoreSessionAfterRefresh(){
 }
 
 function loginAsUser(u){
+  campaignRequestEpoch++;
   currentUser=u;
   role=u.role;
   u.lastLogin=nowLabel();
@@ -9785,7 +9797,7 @@ function renderCommercialReview(out,r){
     const exportAction=out.querySelector('#scopedExport').onclick;
     const container=document.createElement('div');out.replaceChildren(container);
     const me=user(),name=me?.firstName||String(a.nome).split(' ')[0];
-    window.RDSV139.mountIndividual(container,{agent:a,sales,range,month:r.competencia,services:db.services,name,accent:actualRole()==='captain'?'#91bfff':'#e8c56d',onExport:exportAction,onPeriod:(start,end)=>{scopedRange={from:start,to:end};root.querySelector('#rdsPreviewRun')?.click()},saleCards:saleCards(sales,a),serviceCards:saleCards(serviceRows,a)});
+    window.RDSV139.mountIndividual(container,{agent:a,sales,range,month:r.competencia,services:db.services,name,showGreeting:false,onMonth:(ym)=>{const picker=root.querySelector('#rdsPreviewMonth');if(picker){picker.value=ym;scopedMonth=ym;scopedRange=null;root.querySelector('#rdsPreviewRun')?.click()}},accent:actualRole()==='captain'?'#91bfff':'#e8c56d',onExport:exportAction,onPeriod:(start,end)=>{scopedRange={from:start,to:end};root.querySelector('#rdsPreviewRun')?.click()},saleCards:saleCards(sales,a),serviceCards:saleCards(serviceRows,a)});
   }
  }
 function renderAdjustmentTools(out,result,send,refresh){
@@ -9798,7 +9810,7 @@ function renderAdjustmentTools(out,result,send,refresh){
  form.onsubmit=e=>{e.preventDefault();save(false)};panel.querySelector('[data-revoke]').onclick=()=>save(true);
 
 }
-showCommercialPending=function(){originalCommercialPending();const btn=root?.querySelector('#rdsPreviewRun');if(!btn)return;const sel=root.querySelector('#rdsPreviewMonth');rdsCompetencePicker(sel,()=>{scopedMonth=sel.value;scopedRange=null;btn.click();});btn.onclick=async()=>{const out=root.querySelector('#rdsPreviewOutput');btn.disabled=true;const selectors=root.querySelectorAll('.rds-competence-picker select');selectors.forEach(x=>x.disabled=true);out.textContent='Consultando…';try{const month=sel.value;scopedMonth=month;if(!businessMonthRange(month)){out.textContent='Selecione uma competência até o mês atual.';return;}const view=captainTab==='store'?'store':'mine';const {data}=await window.RDSHost.db.auth.getSession();const token=data?.session?.access_token;if(!token)throw Error();const useRange=user()?.role!=='performance'&&view==='mine'&&scopedRange&&scopedRange.from.slice(0,7)===month;const path='/api/commercial-preview?month='+encodeURIComponent(month)+'&view='+view+(useRange?'&from='+encodeURIComponent(scopedRange.from)+'&to='+encodeURIComponent(scopedRange.to):'');const headers={Authorization:'Bearer '+token};const r=await fetch(path,{headers,cache:'no-store'});const result=await r.json();if(!btn.isConnected)return;if(!r.ok){out.textContent=result.status==='binding_required'?'Acesso financeiro aguardando vínculo aprovado pelo Administrador.':result.status==='cartucho_comercial_ausente'?'Cartucho Comercial sem registros para a competência.':commercialReadError(result,month);return;}if(!result.revisao)throw Error();const next=document.createElement('div');out.replaceWith(next);next.id='rdsPreviewOutput';next.setAttribute('role','status');if(result.revisao.scope){renderScopedReview(next,result.revisao,result.ledger,result.branchTargets);return;}renderCommercialReview(next,result.revisao);const send=async body=>{const response=await fetch(path,{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify(body),cache:'no-store'});const payload=await response.json();if(!response.ok||payload.status!=='saved')throw Error(payload.status||'falha');};renderAdjustmentTools(next,result,send,()=>btn.onclick());}catch(error){if(out.isConnected)out.textContent='Falha ao consultar resultados: '+(error?.message||'verifique a sessão e a conexão.');}finally{btn.disabled=false;selectors.forEach(x=>x.disabled=false);}};};
+showCommercialPending=function(){originalCommercialPending();const btn=root?.querySelector('#rdsPreviewRun');if(!btn)return;const sel=root.querySelector('#rdsPreviewMonth');rdsCompetencePicker(sel,()=>{scopedMonth=sel.value;scopedRange=null;btn.click();});btn.onclick=async()=>{const out=root.querySelector('#rdsPreviewOutput');btn.disabled=true;const selectors=root.querySelectorAll('.rds-competence-picker select');selectors.forEach(x=>x.disabled=true);out.textContent='Consultando…';try{const month=sel.value;scopedMonth=month;if(!businessMonthRange(month)){out.textContent='Selecione uma competência até o mês atual.';return;}const view=captainTab==='store'?'store':'mine';const {data}=await window.RDSHost.db.auth.getSession();const token=data?.session?.access_token;if(!token)throw Error();const useRange=user()?.role!=='performance'&&view==='mine'&&scopedRange&&scopedRange.from.slice(0,7)===month;const path='/api/commercial-preview?month='+encodeURIComponent(month)+'&view='+view+(useRange?'&from='+encodeURIComponent(scopedRange.from)+'&to='+encodeURIComponent(scopedRange.to):'');const headers={Authorization:'Bearer '+token};const r=await fetch(path,{headers,cache:'no-store'});const result=await r.json();if(!btn.isConnected)return;if(!r.ok){out.textContent=result.status==='binding_required'?'Acesso financeiro aguardando vínculo aprovado pelo Administrador.':result.status==='cartucho_comercial_ausente'?'Cartucho Comercial sem registros para a competência.':commercialReadError(result,month);return;}if(!result.revisao)throw Error();const next=document.createElement('div');out.replaceWith(next);next.id='rdsPreviewOutput';next.setAttribute('role','status');if(result.revisao.scope){renderScopedReview(next,result.revisao,result.ledger,result.branchTargets);if(view==='mine'&&result.revisao.agentes?.length===1){root.querySelector('#rdsPreviewMonth')?.closest('label')?.classList.add('hidden');root.querySelector('#rdsPreviewRun')?.classList.add('hidden');}return;}renderCommercialReview(next,result.revisao);const send=async body=>{const response=await fetch(path,{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify(body),cache:'no-store'});const payload=await response.json();if(!response.ok||payload.status!=='saved')throw Error(payload.status||'falha');};renderAdjustmentTools(next,result,send,()=>btn.onclick());}catch(error){if(out.isConnected)out.textContent='Falha ao consultar resultados: '+(error?.message||'verifique a sessão e a conexão.');}finally{btn.disabled=false;selectors.forEach(x=>x.disabled=false);}};};
 const liveResults=new Map(),liveCompanyNames={};let liveOwner=null;
 const liveAgentName=(u,n)=>String(n||'Sem identificação')+' · '+(db.branches[u]||u);
 let commercialSettingsMode=false,commercialSection='metas',liveAdminTab='overview',liveAdminMonth=null,liveSaleQuery='',liveSaleFilter='pending',liveSaleLimit=30,liveSaleSelected=null,liveCaptorPrefill=null;
@@ -9840,8 +9852,8 @@ function renderLiveSales(out,result,send,refresh){
  function showDetail(){const x=rows.find(r=>r.id===liveSaleSelected);detail.replaceChildren();if(!x)return;
   if(x.historical){detail.innerHTML=`<section class="rr-panel"><h3>Venda ${esc(x.number)} · Histórico importado</h3><p>Lucro líquido: ${x.missingNet||!x.financial?'—':money(x.financial.lucroLiquido)} · Premiação: ${x.originalPrem==null?'—':money(x.originalPrem)} · Over Plus: ${money(x.plus||0)} · Over Agência: ${money(x.financial?.overAg||0)}</p><p>Observação: ${esc(x.observation||'Não informada')}</p><p>Venda conferida na origem. Somente leitura; não se aplicam os rateios de dezembro em diante.</p><button type="button" class="rr-btn" id="v13-sale-close">Fechar</button></section>`;detail.querySelector('#v13-sale-close').onclick=()=>{liveSaleSelected=null;detail.replaceChildren();};return;}
   const em=liveAdminAgentUnits(result,x.issuer,x),pr=liveAdminAgentUnits(result,x.promoter,x),partP=x.parts?.find(p=>p.agent===x.promoter),partE=x.parts?.find(p=>p.agent===x.issuer),mode=x.issuer===x.promoter?(x.mode==='Intercâmbio'?'Intercâmbio':'Venda Própria'):x.mode==='Pendente'?'Captação':x.mode;
-  if(x.issuer===x.promoter&&!em.length){em.push({value:x.unit,label:x.unitLabel});}
-  const safeModes=x.issuer===x.promoter?(em.some(u=>u.value!==x.unit)?[...(em.some(u=>u.value===x.unit)?['Venda Própria']:[]),'Intercâmbio']:['Venda Própria']):['Captação','Regra dos 30 Dias','Rateio Personalizado','Venda Própria'];
+  if(x.issuer===x.promoter&&!em.some(u=>String(u.value)===String(x.unit))){em.push({value:x.unit,label:x.unitLabel||x.unit});}
+  const safeModes=x.issuer===x.promoter?['Venda Própria',...(em.some(u=>String(u.value)!==String(x.unit))?['Intercâmbio']:[])]:['Captação','Regra dos 30 Dias','Rateio Personalizado','Venda Própria'];
   detail.innerHTML=`<section class="rr-panel v410-sale-detail"><div class="rr-nav v410-sale-header"><h3>Venda ${esc(x.number)} · ${esc(x.unitLabel)}</h3><button class="rr-btn" id="v13-sale-close" type="button">Fechar</button></div><p>${esc(dateLabel(x.date))} · ${esc(x.status)} · ${esc(x.supplier)} · ${esc(x.productGroup||x.product)} · ${esc(x.route||'')}</p><p>Observação: ${esc(x.observation||'Não informada')}</p><p>Promotor: <b>${esc(x.promoter)}</b> · Emissor: <b>${esc(x.issuer)}</b> · ${esc(x.mode)}${x.approved?' · Aprovada':''}</p>${x.issues?.includes('premium_configuration_missing')?'<p class="v410-pending">Venda classificada; faltam dados do cartucho para calcular a premiação.</p>':''}${x.issues?.includes('exchange_review_required')?'<p class="v410-pending">Agente identificado em outra unidade: confira a modalidade e escolha a unidade correta para esta venda.</p>':''}${x.issues?.includes('split_review_required')?'<p class="v410-pending">Promotor e emissor sem rateio automático aplicável.</p>':''}${x.issues?.includes('policy_review_required')?'<p role="alert">A decisão anterior não corresponde mais ao cartucho. Revise ou revogue antes de concluir.</p>':''}${x.financial?`<p>Base de Premiação: ${money(x.financial.base)} · 70% para meta: ${money(x.financial.meta)} · Over Plus: ${money(x.financial.overEmissor)} · Over Agência: ${money(x.financial.overAg)}</p><form id="v13-sale-form"><div class="rr-filters"><label>Modalidade<select name="mode">${liveAdminOptions(safeModes.map(value=>({value,label:value})),mode)}</select></label><label>Unidade do emissor<select name="issuerUnit">${liveAdminOptions(em,partE?.unit||x.unit)}</select></label><label data-exchange-field hidden>Meta destinada à unidade de origem<select name="homeGoal"><option value="">Selecione o rateio</option><option value="0">0% · unidade da venda</option><option value="5000">50% para cada unidade</option><option value="10000">100% · unidade de origem</option></select></label><label data-split-field>Unidade do promotor<select name="promoterUnit">${liveAdminOptions(pr,partP?.unit||x.unit)}</select></label><label data-split-field>Promotor (%)<input name="promoterRate" type="number" min="0" max="100" step="0.01" value="15"></label><label data-split-field>Emissor (%)<input name="issuerRate" type="number" min="0" max="100" step="0.01" value="15"></label></div><label>Justificativa<textarea name="reason" maxlength="4000" required placeholder="Motivo da aprovação ou alteração"></textarea></label><p id="v13-sale-preview"></p><button class="rr-btn" type="submit" ${result.policy_writes_ready?'':'disabled'}>Aprovar / salvar decisão</button> ${(x.approved||x.issues?.includes('policy_review_required'))?`<button class="rr-btn" id="v13-sale-revoke" type="button" ${result.policy_writes_ready?'':'disabled'}>Revogar decisão</button>`:''} ${result.manager_role==='Administrador'&&x.issuer!==x.promoter?'<button class="rr-btn" id="v13-sale-captor" type="button">Confirmar promotor como captador</button>':''}<p id="v13-sale-message" role="status"></p></form>`:'<p>Venda não elegível pelas regras atuais. Status do Comercial preservado.</p>'}</section>`;
   detail.querySelector('#v13-sale-close').onclick=()=>{liveSaleSelected=null;detail.replaceChildren();};const form=detail.querySelector('form');if(!form)return;
   const modeSelect=form.elements.mode,prRate=form.elements.promoterRate,emRate=form.elements.issuerRate,preview=form.querySelector('#v13-sale-preview');
@@ -10849,7 +10861,7 @@ let scheduled=false;const update=()=>{if(scheduled)return;scheduled=true;setTime
 const app=$('#app');if(app)new MutationObserver(update).observe(app,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
 window.RDSContactExtraction={open,plans:()=>plans.slice(),refresh:loadPlans};setTimeout(refreshCalendar,500);
 })();
-</script><script id="rds-v124-brand-fix">(function(){const update=()=>{const brand=document.querySelector('#app .top .brand b');if(brand)brand.textContent='Portal Unificado do Agente';const splash=document.querySelector('#login h1');if(splash)splash.textContent='PORTAL UNIFICADO DO AGENTE';document.title='Portal Unificado do Agente | Grupo SOS — V14.2.4';};update();document.addEventListener('DOMContentLoaded',update);})();</script><style id="v1346-structural-css">
+</script><script id="rds-v124-brand-fix">(function(){const update=()=>{const brand=document.querySelector('#app .top .brand b');if(brand)brand.textContent='Portal Unificado do Agente';const splash=document.querySelector('#login h1');if(splash)splash.textContent='PORTAL UNIFICADO DO AGENTE';document.title='Portal Unificado do Agente | Grupo SOS — V14.2.5';};update();document.addEventListener('DOMContentLoaded',update);})();</script><style id="v1346-structural-css">
 #rdsSales .dmo-scroll,.rr-captain-table .rr-agent-table-scroll,.ex-table-scroll,.table{scrollbar-width:thin!important;scrollbar-color:#707985 var(--panel2,#161a21);-ms-overflow-style:auto!important;}
 #rdsSales .dmo-scroll::-webkit-scrollbar,.rr-captain-table .rr-agent-table-scroll::-webkit-scrollbar,.ex-table-scroll::-webkit-scrollbar,.table::-webkit-scrollbar{height:9px}
 #rdsSales .dmo-scroll::-webkit-scrollbar-thumb,.rr-agent-table-scroll::-webkit-scrollbar-thumb,.ex-table-scroll::-webkit-scrollbar-thumb,.table::-webkit-scrollbar-thumb{background:#707985;border-radius:8px;}

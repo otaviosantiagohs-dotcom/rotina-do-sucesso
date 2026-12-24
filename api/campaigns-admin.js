@@ -26,7 +26,9 @@ const validMonth=value=>typeof value==='string'&&/^20\d\d-(0[1-9]|1[0-2])$/.test
 const monthBounds=month=>({start:month+'-01',end:month+'-'+String(new Date(Number(month.slice(0,4)),Number(month.slice(5,7)),0).getDate()).padStart(2,'0')});
 
 module.exports=async function campaignsAdmin(req,res){
- res.setHeader('Cache-Control','private, no-store');
+ res.setHeader('Cache-Control','private, no-store, max-age=0, must-revalidate');
+ res.setHeader('Pragma','no-cache');
+ res.setHeader('Vary','Authorization');
  if(!['GET','POST'].includes(req.method))return json(res,405,{status:'method_not_allowed'});
  const token=/^Bearer ([A-Za-z0-9_.-]+)$/.exec(req.headers.authorization||'')?.[1];
  if(!token)return json(res,401,{status:'unauthorized'});
@@ -153,7 +155,7 @@ module.exports=async function campaignsAdmin(req,res){
        const fullName=normalizeName([person.first_name,person.last_name].filter(Boolean).join(' '));
        const exactKeys=[person.username,fullName].map(normalizeName).filter(Boolean);
        let matches=counts.filter(p=>exactKeys.includes(normalizeName(p.wintourUser)));
-       if(!matches.length&&fullName.length>=7)matches=counts.filter(p=>normalizeName(p.wintourUser).startsWith(fullName));
+       if(!matches.length){const prefixes=exactKeys.filter(key=>key.length>=7);matches=counts.filter(p=>prefixes.some(key=>normalizeName(p.wintourUser).startsWith(key)));}
        if(matches.length===1)profileIssuer.set(String(person.user_id),matches[0].wintourUser);
       }
       for(const [userId,wintourUser] of profileIssuer){
@@ -184,7 +186,7 @@ module.exports=async function campaignsAdmin(req,res){
         const catalog=avatarIds.length?await call('rds_game_avatars?select=id,asset_path&id=in.('+avatarIds.map(encodeURIComponent).join(',')+')&enabled=eq.true&limit=5000'):[];
         const catalogById=new Map((Array.isArray(catalog)?catalog:[]).map(x=>[String(x.id),String(x.asset_path||'')]));
         const avatarByUser=new Map((Array.isArray(equipped)?equipped:[]).map(x=>[String(x.user_id),catalogById.get(String(x.avatar_id))||'']));
-        for(const [name,userId] of profileUserIds){const path=avatarByUser.get(userId)||'';let url='';if(/^assets\/avatars\/[a-z0-9-]+\.(svg|png|webp)$/i.test(path))url='/'+path;else if(/^avatars\/[a-zA-Z0-9_/-]+\.(png|jpg|jpeg|webp)$/i.test(path))url=base+'/storage/v1/object/public/rds-game-assets/'+path.split('/').map(encodeURIComponent).join('/');if(url)avatarByName.set(name,url)}
+        for(const [name,userId] of profileUserIds){const path=avatarByUser.get(userId)||'';let url='';if(/^assets\/avatars\/[a-z0-9_-]+\.(svg|png|jpg|jpeg|webp)$/i.test(path))url='/'+path;else if(/^avatars\/[a-zA-Z0-9_/-]+\.(png|jpg|jpeg|webp)$/i.test(path))url=base+'/storage/v1/object/public/rds-game-assets/'+path.split('/').map(encodeURIComponent).join('/');if(url)avatarByName.set(name,url)}
        }catch(_){/* Avatar lookup is optional; names and ranking remain available. */}
       }
       const leaderboard=counts.slice(0,limit).map((p,index)=>({... (visibleFields.includes('rank')?{rank:index+1}:{}),...(visibleFields.includes('person')?{wintourUser:p.wintourUser}:{}),...(visibleFields.includes('count')?{count:p.salesCount}:{}),...(visibleFields.includes('unit')&&profileUnits.has(normalizeName(p.wintourUser))?{unit:profileUnits.get(normalizeName(p.wintourUser))}:{}),...(ranking.show_avatars===true?{avatarUrl:avatarByName.get(normalizeName(p.wintourUser))||null}:{}),}));
