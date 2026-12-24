@@ -128,18 +128,33 @@ module.exports=async function campaignsAdmin(req,res){
       const links=await call('campaign_user_links?select=wintour_user,link_method&campaign_id=eq.'+encodeURIComponent(campaign.id)+'&user_id=eq.'+encodeURIComponent(profile.user_id)+'&limit=1');
       ownLink=Array.isArray(links)?links[0]||null:null;
       const counts=report.counts;
-      const normalizeName=value=>String(value||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toUpperCase();
+      const normalizeName=value=>String(value||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z0-9]/g,'');
       const allLinks=await call('campaign_user_links?select=wintour_user,user_id&campaign_id=eq.'+encodeURIComponent(campaign.id)+'&limit=5000').catch(()=>[]);
-      const userIds=[...new Set((Array.isArray(allLinks)?allLinks:[]).map(x=>x.user_id).filter(Boolean))];
-      const profileUnits=new Map(),profileUserIds=new Map();
-      if(userIds.length){
-       const profiles=await call('profiles?select=user_id,unit_id&user_id=in.('+userIds.map(encodeURIComponent).join(',')+')&limit=5000').catch(()=>[]);
-       const unitIds=[...new Set((Array.isArray(profiles)?profiles:[]).map(x=>x.unit_id).filter(Boolean))];
-       const units=unitIds.length?await call('units?select=id,name,short_code&id=in.('+unitIds.map(encodeURIComponent).join(',')+')&limit=5000').catch(()=>[]):[];
-       const names=new Map((Array.isArray(units)?units:[]).map(x=>[String(x.id),String(x.short_code||x.name||'').trim()]));
-       const byId=new Map((Array.isArray(profiles)?profiles:[]).map(x=>[String(x.user_id),names.get(String(x.unit_id))||'']));
-       for(const link of (Array.isArray(allLinks)?allLinks:[])){const key=normalizeName(link.wintour_user),unit=byId.get(String(link.user_id))||'';if(unit)profileUnits.set(key,unit);if(link.user_id)profileUserIds.set(key,String(link.user_id))}
+      // Resolve account identity and unit from saved links first, then exact profile username/name.
+      // Never use fuzzy matching: a guessed identity could show another employee's points/avatar.
+      const allProfiles=await call('profiles?select=user_id,username,first_name,last_name,unit_id&limit=5000').catch(()=>[]);
+      const profileById=new Map((Array.isArray(allProfiles)?allProfiles:[]).filter(x=>x.user_id).map(x=>[String(x.user_id),x]));
+      const candidates=new Map();
+      for(const item of (Array.isArray(allProfiles)?allProfiles:[])){
+       const keys=[item.username,[item.first_name,item.last_name].filter(Boolean).join(' ')].map(normalizeName).filter(Boolean);
+       for(const key of keys){const bucket=candidates.get(key)||[];if(!bucket.some(x=>String(x.user_id)===String(item.user_id)))bucket.push(item);candidates.set(key,bucket)}
       }
+      const profileUnits=new Map(),profileUserIds=new Map();
+      for(const link of (Array.isArray(allLinks)?allLinks:[])){const key=normalizeName(link.wintour_user);const person=profileById.get(String(link.user_id));if(key&&person){profileUserIds.set(key,String(person.user_id));if(person.unit_id)profileUnits.set(key,String(person.unit_id))}}
+      for(const person of (Array.isArray(allProfiles)?allProfiles:[])){
+       const keys=[person.username,[person.first_name,person.last_name].filter(Boolean).join(' ')].map(normalizeName).filter(Boolean);
+       for(const key of keys){const match=counts.filter(p=>normalizeName(p.wintourUser)===key);if(match.length===1&&!profileUserIds.has(key)){profileUserIds.set(key,String(person.user_id));if(person.unit_id)profileUnits.set(key,String(person.unit_id))}}
+      }
+      const unitIds=[...new Set([...profileById.values()].map(x=>x.unit_id).filter(Boolean).map(String))];
+      const units=unitIds.length?await call('units?select=id,name,short_code&id=in.('+unitIds.map(encodeURIComponent).join(',')+')&limit=5000').catch(()=>[]):[];
+      const unitNames=new Map((Array.isArray(units)?units:[]).map(x=>[String(x.id),String(x.short_code||x.name||'').trim()]));
+      for(const [key,userId] of profileUserIds){const person=profileById.get(userId);const unit=unitNames.get(String(person?.unit_id))||'';if(unit)profileUnits.set(key,unit)}
+      if(!ownLink?.wintour_user){
+       const ownKeys=[profile.username,[profile.first_name,profile.last_name].filter(Boolean).join(' ')].map(normalizeName).filter(Boolean);
+       const ownMatches=counts.filter(p=>ownKeys.includes(normalizeName(p.wintourUser)));
+       if(ownMatches.length===1)ownLink={wintour_user:ownMatches[0].wintourUser,link_method:'exact_profile_match'};
+      }
+      const userIds=[...new Set(profileUserIds.values())];
       const requested=String(req.query.wintour_user||'').trim();
       const selected=isAdmin&&counts.some(p=>p.wintourUser===requested)?requested:(isAdmin?(counts[0]?.wintourUser||''):(ownLink?.wintour_user||''));
       const selectedRow=counts.find(p=>normalizeName(p.wintourUser)===normalizeName(selected));
