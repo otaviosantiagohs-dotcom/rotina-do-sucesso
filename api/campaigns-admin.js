@@ -153,30 +153,39 @@ module.exports=async function campaignsAdmin(req,res){
       for(const item of (Array.isArray(ownProfileRows)?ownProfileRows:[]))if(item?.user_id)profileById.set(String(item.user_id),item);
       const allProfiles=[...profileById.values()];
       const candidates=new Map();
+      const firstNameCandidates=new Map();
       for(const item of (Array.isArray(allProfiles)?allProfiles:[])){
        const keys=[item.username,[item.first_name,item.last_name].filter(Boolean).join(' ')].map(normalizeName).filter(Boolean);
        for(const key of keys){const bucket=candidates.get(key)||[];if(!bucket.some(x=>String(x.user_id)===String(item.user_id)))bucket.push(item);candidates.set(key,bucket)}
+       const first=normalizeName(item.first_name);if(first){const bucket=firstNameCandidates.get(first)||[];if(!bucket.some(x=>String(x.user_id)===String(item.user_id)))bucket.push(item);firstNameCandidates.set(first,bucket)}
       }
       const profileUnits=new Map(),profileUserIds=new Map();
-      for(const link of (Array.isArray(allLinks)?allLinks:[])){const key=normalizeName(link.wintour_user);const person=profileById.get(String(link.user_id));if(key&&person){profileUserIds.set(key,String(person.user_id));if(person.unit_id)profileUnits.set(key,String(person.unit_id))}}
+      const linkCandidates=new Map();
+      for(const link of (Array.isArray(allLinks)?allLinks:[])){const key=normalizeName(link.wintour_user),person=profileById.get(String(link.user_id));if(!key||!person)continue;const users=linkCandidates.get(key)||new Map();users.set(String(person.user_id),person);linkCandidates.set(key,users)}
+      const ambiguousLinkedIssuers=new Set();
+      for(const [key,users] of linkCandidates){if(users.size!==1){ambiguousLinkedIssuers.add(key);continue;}const [userId,person]=[...users.entries()][0];profileUserIds.set(key,userId);if(person.unit_id)profileUnits.set(key,String(person.unit_id))}
+      if(ownLink?.wintour_user&&ambiguousLinkedIssuers.has(normalizeName(ownLink.wintour_user)))ownLink=null;
       for(const person of (Array.isArray(allProfiles)?allProfiles:[])){
-       const keys=[person.username,[person.first_name,person.last_name].filter(Boolean).join(' ')].map(normalizeName).filter(Boolean);
-       for(const key of keys){const match=counts.filter(p=>normalizeName(p.wintourUser)===key);if(match.length===1&&!profileUserIds.has(key)){profileUserIds.set(key,String(person.user_id));if(person.unit_id)profileUnits.set(key,String(person.unit_id))}}
+       const aliases=[person.username,[person.first_name,person.last_name].filter(Boolean).join(' ')].map(normalizeName).filter(Boolean);
+       const first=normalizeName(person.first_name);if(first&&firstNameCandidates.get(first)?.length===1)aliases.push(first);
+       for(const alias of aliases){const match=counts.filter(p=>normalizeName(p.wintourUser)===alias);if(match.length===1&&candidates.get(alias)?.length===1&&!profileUserIds.has(alias)&&!ambiguousLinkedIssuers.has(alias)){const key=normalizeName(match[0].wintourUser);if(!profileUserIds.has(key)&&!ambiguousLinkedIssuers.has(key)){profileUserIds.set(key,String(person.user_id));if(person.unit_id)profileUnits.set(key,String(person.unit_id))}}}
       }
-      // Wintour may append the brand/unit to an issuer name (for example
-      // JOÃOLIMA + SOSCGR). Resolve only a unique full-name prefix; never guess
-      // from short first names or when more than one portal account matches.
+      // Wintour may append the brand/unit or truncate a final character in an
+      // issuer label. Match only a unique long normalized prefix in either
+      // direction. Short first names are accepted only when unique in profiles.
       const profileIssuer=new Map();
       for(const person of (Array.isArray(allProfiles)?allProfiles:[])){
        const fullName=normalizeName([person.first_name,person.last_name].filter(Boolean).join(' '));
+       const first=normalizeName(person.first_name);
        const exactKeys=[person.username,fullName].map(normalizeName).filter(Boolean);
+       if(first&&firstNameCandidates.get(first)?.length===1)exactKeys.push(first);
        let matches=counts.filter(p=>exactKeys.includes(normalizeName(p.wintourUser)));
-       if(!matches.length){const prefixes=exactKeys.filter(key=>key.length>=7);matches=counts.filter(p=>prefixes.some(key=>normalizeName(p.wintourUser).startsWith(key)));}
+       if(!matches.length){const prefixes=exactKeys.filter(key=>key.length>=7);matches=counts.filter(p=>prefixes.some(key=>{const issuer=normalizeName(p.wintourUser);return issuer.startsWith(key)||key.startsWith(issuer)||issuer.includes(key)||key.includes(issuer)}));}
        if(matches.length===1)profileIssuer.set(String(person.user_id),matches[0].wintourUser);
       }
       for(const [userId,wintourUser] of profileIssuer){
        const key=normalizeName(wintourUser),sameIssuer=[...profileIssuer.values()].filter(value=>normalizeName(value)===key);
-       if(sameIssuer.length===1&&!profileUserIds.has(key)){const person=profileById.get(userId);profileUserIds.set(key,userId);if(person?.unit_id)profileUnits.set(key,String(person.unit_id))}
+       if(sameIssuer.length===1&&!profileUserIds.has(key)&&!ambiguousLinkedIssuers.has(key)){const person=profileById.get(userId);profileUserIds.set(key,userId);if(person?.unit_id)profileUnits.set(key,String(person.unit_id))}
       }
       const unitIds=[...new Set([...profileById.values()].map(x=>x.unit_id).filter(Boolean).map(String))];
       const units=unitIds.length?await call('units?select=id,name,short_code,company_id&id=in.('+unitIds.map(encodeURIComponent).join(',')+')&limit=5000').catch(()=>[]):[];const companyIds=[...new Set((Array.isArray(units)?units:[]).map(x=>x.company_id).filter(Boolean).map(String))];const companies=companyIds.length?await call('companies?select=id,name&id=in.('+companyIds.map(encodeURIComponent).join(',')+')&limit=5000').catch(()=>[]):[];
@@ -206,10 +215,11 @@ module.exports=async function campaignsAdmin(req,res){
       if(ranking.show_avatars===true&&userIds.length){
        try{
         const equipped=await call('rds_game_equipped?select=user_id,avatar_id&user_id=in.('+userIds.map(encodeURIComponent).join(',')+')&limit=5000');
-        const avatarIds=[...new Set((Array.isArray(equipped)?equipped:[]).map(x=>x.avatar_id).filter(Boolean))];
+        const defaultAvatarId='00000000-0000-4000-8000-000000000001';
+        const avatarIds=[...new Set([defaultAvatarId,...(Array.isArray(equipped)?equipped:[]).map(x=>x.avatar_id).filter(Boolean)])];
         const catalog=avatarIds.length?await call('rds_game_avatars?select=id,asset_path&id=in.('+avatarIds.map(encodeURIComponent).join(',')+')&enabled=eq.true&limit=5000'):[];
         const catalogById=new Map((Array.isArray(catalog)?catalog:[]).map(x=>[String(x.id),String(x.asset_path||'')]));
-        const avatarByUser=new Map((Array.isArray(equipped)?equipped:[]).map(x=>[String(x.user_id),catalogById.get(String(x.avatar_id))||'']));
+        const avatarByUser=new Map(userIds.map(userId=>{const picked=(Array.isArray(equipped)?equipped:[]).find(x=>String(x.user_id)===String(userId))?.avatar_id;return[String(userId),catalogById.get(String(picked||defaultAvatarId))||'assets/avatars/sombra.svg']}));
         const avatarUrlForPath=path=>{if(/^assets\/avatars\/[a-z0-9_-]+\.(svg|png|jpg|jpeg|webp)$/i.test(path))return '/'+path;if(/^avatars\/[a-zA-Z0-9_/-]+\.(png|jpg|jpeg|webp)$/.test(path))return base+'/storage/v1/object/public/rds-game-assets/'+path.split('/').map(encodeURIComponent).join('/');return null};
         for(const [name,userId] of profileUserIds){const url=avatarUrlForPath(avatarByUser.get(userId)||'');if(url)avatarByName.set(name,url)}
         ownAvatarUrl=avatarUrlForPath(avatarByUser.get(String(profile.user_id))||'');
@@ -222,7 +232,7 @@ module.exports=async function campaignsAdmin(req,res){
       const selectedIndex=selectedRow?counts.findIndex(p=>normalizeName(p.wintourUser)===normalizeName(selected)):-1,selectedRank=selectedIndex>=0?selectedIndex+1:null,selectedCount=selectedRow?.salesCount??(!isAdmin&&ownLink?.wintour_user?0:null);
       const nextTargetCount=selectedIndex===0?null:selectedIndex>=limit?counts[limit-1]?.salesCount:selectedIndex>0?counts[selectedIndex-1]?.salesCount:selectedIndex<0&&selectedCount!==null?counts[Math.min(limit,counts.length)-1]?.salesCount:null;
       const ownStats={...(visibleFields.includes('own_count')?{count:selectedCount}:{}),...(visibleFields.includes('own_rank')?{rank:selectedRank}:{}),...(visibleFields.includes('points_to_next')?{pointsToNext:selectedIndex===0?0:Number.isFinite(nextTargetCount)&&Number.isFinite(selectedCount)?Math.max(0,nextTargetCount-selectedCount+1):null}:{}),insideTopTen:selectedIndex>=0&&selectedIndex<limit};
-      return json(res,200,{status:'ok',metricType:'configured_emissions',campaign,selectedMonth:requestedMonth,visibleFields,participants:isAdmin?counts.map(p=>({wintourUser:p.wintourUser,primaryStore:profileUnits.get(normalizeName(p.wintourUser))||''})):[],adminProfiles:isAdmin?(Array.isArray(allProfiles)?allProfiles:[]).map(p=>({userId:String(p.user_id),username:p.username||'',name:[p.first_name,p.last_name].filter(Boolean).join(' ')})):[],selectedWintourUser:isAdmin?selected||null:null,ownWintourUser:ownLink?.wintour_user||null,linkMethod:ownLink?.link_method||null,totalCount:visibleFields.includes('count')?(selectedRow?.salesCount||0):null,ownStats,ownAvatarUrl:ownAvatarUrl||avatarByName.get(normalizeName(selected))||null,ownDisplayName,selectedFinancialValue:null,leaderboard,podium,componentsAvailable:report.componentsAvailable,rankingTotalValue:topTotal,campaignTotalValue:campaignTotal,config:{metric:{label:String(metric.label||'Resultado'),unit:String(metric.unit||'unidade'),supplierValue:supplier,groupLabel:String(metric.group_label||'Emissor')},ranking:{limit,podium,showAvatars:ranking.show_avatars===true,columns:safeColumns},financials:{participant:{enabled:false,label:String(financials.participant?.label||'Valor individual')},rankingTotal:{enabled:visibleFields.includes('over_plus_total'),label:String(financials.ranking_total?.label||'Total do ranking')},campaignTotal:{enabled:visibleFields.includes('over_agency_total'),label:String(financials.campaign_total?.label||'Total da campanha')}},rules:Array.isArray(campaignConfig.rules)?campaignConfig.rules:[],rulesTitle:String(campaignConfig.rules_title||campaign.name||'Regras da campanha'),rulesNote:String(campaignConfig.rules_note||'Regras definidas no JSON desta campanha.')}});
+      return json(res,200,{status:'ok',metricType:'configured_emissions',campaign,selectedMonth:requestedMonth,visibleFields,participants:isAdmin?counts.map(p=>({wintourUser:p.wintourUser,primaryStore:profileUnits.get(normalizeName(p.wintourUser))||''})):[],adminProfiles:isAdmin?(Array.isArray(allProfiles)?allProfiles:[]).map(p=>({userId:String(p.user_id),username:p.username||'',name:[p.first_name,p.last_name].filter(Boolean).join(' ')})):[],selectedWintourUser:isAdmin?selected||null:null,ownWintourUser:ownLink?.wintour_user||null,linkMethod:ownLink?.link_method||null,totalCount:visibleFields.includes('count')?(selectedRow?.salesCount||0):null,ownStats,ownAvatarUrl:isAdmin?(avatarByName.get(normalizeName(selected))||null):(ownAvatarUrl||avatarByName.get(normalizeName(selected))||null),ownDisplayName,selectedFinancialValue:null,leaderboard,podium,componentsAvailable:report.componentsAvailable,rankingTotalValue:topTotal,campaignTotalValue:campaignTotal,config:{metric:{label:String(metric.label||'Resultado'),unit:String(metric.unit||'unidade'),supplierValue:supplier,groupLabel:String(metric.group_label||'Emissor')},ranking:{limit,podium,showAvatars:ranking.show_avatars===true,columns:safeColumns},financials:{participant:{enabled:false,label:String(financials.participant?.label||'Valor individual')},rankingTotal:{enabled:visibleFields.includes('over_plus_total'),label:String(financials.ranking_total?.label||'Total do ranking')},campaignTotal:{enabled:visibleFields.includes('over_agency_total'),label:String(financials.campaign_total?.label||'Total da campanha')}},rules:Array.isArray(campaignConfig.rules)?campaignConfig.rules:[],rulesTitle:String(campaignConfig.rules_title||campaign.name||'Regras da campanha'),rulesNote:String(campaignConfig.rules_note||'Regras definidas no JSON desta campanha.')}});
      }finally{if(sql)try{await sql.end({timeout:2})}catch{}}
     }
     if(isAdmin){

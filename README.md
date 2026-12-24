@@ -1,23 +1,22 @@
-# Portal Unificado do Agente — versão 14.2.7
+# Portal Unificado do Agente — versão 14.2.8
 
-## O que mudou
+## Correções desta versão
 
-- CNTACORDO passa a ser uma campanha nativa do portal, sem exigir importação de ZIP. O portal cria a configuração padrão se ela tiver sido removida e migra uma vez uma configuração antiga para o modelo nativo, preservando a visibilidade atual. Depois da migração, as permissões continuam editáveis no menu administrativo.
-- O card pessoal recebe o nome e o avatar do perfil autenticado. O resultado individual é ligado ao emissor Wintour quando o nome corresponder de forma única; esse vínculo é persistido para as próximas consultas.
-- A busca de perfis e vínculos agora percorre páginas, reduzindo o risco de ignorar participantes que ficam depois do limite padrão do banco.
-- O pódio usa o avatar Player de cada usuário mapeado; a lista mantém nome, empresa/unidade completa e pontos.
-- A área administrativa não mostra mais um seletor de importação ZIP. Ela mantém controles de visibilidade, permissões, vínculo e exclusão.
-- O carregamento segue isolado por sessão e sem cache para evitar reaproveitar a identidade de outro usuário.
+- O avatar do card do administrador vem do perfil vinculado ao emissor selecionado. O avatar da sessão do administrador nunca é usado como substituto para outra pessoa.
+- Campanha, pódio e card pessoal usam o mesmo vínculo entre perfil, emissor Wintour e avatar equipado no Player. Nomes longos com sufixos, abreviações únicas e nomes únicos podem ser associados; vínculos duplicados ou ambíguos não escolhem uma pessoa aleatoriamente.
+- Se o perfil não tiver um avatar equipado, a tela usa o avatar padrão do Player, como o próprio portal.
+- No acesso individual de agentes e capitães, removemos o segundo seletor de competência da moldura externa. O filtro de competência e período do detalhamento é o único visível e continua comandando a consulta.
+- CNTACORDO continua nativa no portal e não usa ZIP nem SQL.
 
 ## Publicação
 
-1. Extraia `Portal_14_2_7_GitHub.zip` na branch de homologação/Preview, preservando os caminhos.
-2. Faça commit e confira no Preview o título 14.2.7.
-3. Entre com perfis diferentes e abra CNTACORDO. Confira o card pessoal, o pódio, as unidades completas e o ranking do mês selecionado.
-4. Caso um emissor não tenha correspondência única com um perfil, entre como Performance/Admin e faça o vínculo explícito na administração da campanha. O sistema não associa nomes ambíguos automaticamente.
+1. Extraia `Portal_14_2_8_GitHub.zip` na branch de homologação/Preview, preservando os caminhos.
+2. Faça commit e confira no Preview com um usuário administrador e um usuário participante.
+3. Confirme que o card administrativo exibe o avatar da pessoa selecionada, que cada participante vê seus próprios pontos e que o filtro único atualiza os resultados.
+4. Se um emissor continuar sem correspondência, faça o vínculo explícito como Performance/Admin; a tela não atribui pontos nem avatar por uma associação ambígua.
 
 ## Banco e validação
 
-- Não há SQL novo e nenhuma configuração de acesso ou credencial foi alterada.
-- `npm run build` e `node --check api/campaigns-admin.js` foram executados para gerar e conferir os arquivos.
-- Este ambiente não tem conexão autenticada com os dados de produção; o vínculo automático e os avatares precisam ser conferidos no deployment Preview com as contas reais.
+- Nenhum SQL, credencial, RLS ou variável de ambiente foi alterado.
+- `npm run build` e `node --check api/campaigns-admin.js` passaram.
+- Não havia conexão autenticada com os dados de produção neste ambiente; a associação final com os nomes e avatares reais deve ser conferida no Preview.
