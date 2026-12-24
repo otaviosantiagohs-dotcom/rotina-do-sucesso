@@ -7,7 +7,7 @@
 <meta name="rotina-supabase-publishable-key" content="">
 <meta content="default-src 'self'; object-src 'none'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'none'; frame-src 'self' data: blob:; font-src 'self' data:; form-action 'none'; base-uri 'none'" http-equiv="Content-Security-Policy"/><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
 <meta charset="utf-8"/><meta content="#050608" name="theme-color"><meta content="dark light" name="color-scheme"/><meta content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1" name="viewport"/>
-<title>Portal Unificado do Agente | Grupo SOS — V14.2.2</title>
+<title>Portal Unificado do Agente | Grupo SOS — V14.2.3</title>
 <script>/* V9 — tema aplicado antes da pintura (evita piscar) */(function(){var t='dark';try{var s=localStorage.getItem('rds-theme');if(s==='light'||s==='dark')t=s}catch(e){}document.documentElement.setAttribute('data-theme',t);var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',t==='light'?'#f2f0ec':'#050608')})();</script>
 <style>
 :root{--bg:#0b0e12;--panel:#12171d;--panel2:#171d24;--line:#27303a;--text:#f5f7fa;--muted:#8d98a5;--red:#e43b32;--green:#61d394;--amber:#e9b45d}
@@ -4330,7 +4330,7 @@ async function loadCampaignsMine(campaignCode,targetWintourUser,targetMonth){
     }
     if(!response.ok)throw Error(result.message||'Não foi possível consultar a campanha.');
     if(result.metricType==='configured_emissions'){
-      sendCampaignMessage('rds-campaign-data',{status:'emission_ranking',campaignCode:code,campaign:{code:campaign.code,name:campaign.name,cycle:campaign.cycle,startMonth:campaign.start_month,endMonth:campaign.end_month},adminMode:currentUser.role==='performance',visibleFields:Array.isArray(result.visibleFields)?result.visibleFields:[],participants:result.participants||[],selectedWintourUser:result.selectedWintourUser||null,ownWintourUser:result.ownWintourUser||null,totalCount:Number(result.totalCount||0),ownStats:result.ownStats||{},ownAvatarUrl:result.ownAvatarUrl||null,selectedFinancialValue:result.selectedFinancialValue==null?null:Number(result.selectedFinancialValue),leaderboard:Array.isArray(result.leaderboard)?result.leaderboard:[],selectedMonth:result.selectedMonth||null,componentsAvailable:result.componentsAvailable===true,rankingTotalValue:result.rankingTotalValue==null?null:Number(result.rankingTotalValue),campaignTotalValue:result.campaignTotalValue==null?null:Number(result.campaignTotalValue),config:result.config||{}});
+      sendCampaignMessage('rds-campaign-data',{status:'emission_ranking',campaignCode:code,campaign:{code:campaign.code,name:campaign.name,cycle:campaign.cycle,startMonth:campaign.start_month,endMonth:campaign.end_month},adminMode:currentUser.role==='performance',visibleFields:Array.isArray(result.visibleFields)?result.visibleFields:[],participants:result.participants||[],adminProfiles:result.adminProfiles||[],selectedWintourUser:result.selectedWintourUser||null,ownWintourUser:result.ownWintourUser||null,totalCount:Number(result.totalCount||0),ownStats:result.ownStats||{},ownAvatarUrl:result.ownAvatarUrl||null,selectedFinancialValue:result.selectedFinancialValue==null?null:Number(result.selectedFinancialValue),leaderboard:Array.isArray(result.leaderboard)?result.leaderboard:[],selectedMonth:result.selectedMonth||null,componentsAvailable:result.componentsAvailable===true,rankingTotalValue:result.rankingTotalValue==null?null:Number(result.rankingTotalValue),campaignTotalValue:result.campaignTotalValue==null?null:Number(result.campaignTotalValue),config:result.config||{}});
       return;
     }
     if(result.status==='unlinked'){
@@ -4463,6 +4463,9 @@ window.addEventListener('message',event=>{
   if(event.data?.type==='rds-campaign-zip-save'){
     (async()=>{try{await saveCampaignPackage(event.data?.config);sendCampaignMessage('rds-campaign-zip-save-result',{ok:true});}catch(err){sendCampaignMessage('rds-campaign-zip-save-result',{ok:false,message:err.message||'Não foi possível salvar a campanha.'});}})();
     return;
+  }
+  if(event.data?.type==='rds-campaign-link-user'){
+    (async()=>{try{await campaignsAdminRequest({action:'link_user',code:event.data?.code,wintourUser:event.data?.wintourUser,userId:event.data?.userId});await loadCampaignsMine(event.data?.code);sendCampaignMessage('rds-campaign-link-user-result',{ok:true});}catch(err){sendCampaignMessage('rds-campaign-link-user-result',{ok:false,message:err.message||'Não foi possível vincular o usuário.'});}})();return;
   }
   if(event.data?.type==='rds-campaign-json-permissions'){
     (async()=>{try{await saveCampaignPermissions(event.data?.code,event.data?.permissions);sendCampaignMessage('rds-campaign-json-permissions-result',{ok:true});}catch(err){sendCampaignMessage('rds-campaign-json-permissions-result',{ok:false,message:err.message||'Não foi possível salvar as permissões.'});}})();
@@ -10846,7 +10849,7 @@ let scheduled=false;const update=()=>{if(scheduled)return;scheduled=true;setTime
 const app=$('#app');if(app)new MutationObserver(update).observe(app,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
 window.RDSContactExtraction={open,plans:()=>plans.slice(),refresh:loadPlans};setTimeout(refreshCalendar,500);
 })();
-</script><script id="rds-v124-brand-fix">(function(){const update=()=>{const brand=document.querySelector('#app .top .brand b');if(brand)brand.textContent='Portal Unificado do Agente';const splash=document.querySelector('#login h1');if(splash)splash.textContent='PORTAL UNIFICADO DO AGENTE';document.title='Portal Unificado do Agente | Grupo SOS — V14.2.2';};update();document.addEventListener('DOMContentLoaded',update);})();</script><style id="v1346-structural-css">
+</script><script id="rds-v124-brand-fix">(function(){const update=()=>{const brand=document.querySelector('#app .top .brand b');if(brand)brand.textContent='Portal Unificado do Agente';const splash=document.querySelector('#login h1');if(splash)splash.textContent='PORTAL UNIFICADO DO AGENTE';document.title='Portal Unificado do Agente | Grupo SOS — V14.2.3';};update();document.addEventListener('DOMContentLoaded',update);})();</script><style id="v1346-structural-css">
 #rdsSales .dmo-scroll,.rr-captain-table .rr-agent-table-scroll,.ex-table-scroll,.table{scrollbar-width:thin!important;scrollbar-color:#707985 var(--panel2,#161a21);-ms-overflow-style:auto!important;}
 #rdsSales .dmo-scroll::-webkit-scrollbar,.rr-captain-table .rr-agent-table-scroll::-webkit-scrollbar,.ex-table-scroll::-webkit-scrollbar,.table::-webkit-scrollbar{height:9px}
 #rdsSales .dmo-scroll::-webkit-scrollbar-thumb,.rr-agent-table-scroll::-webkit-scrollbar-thumb,.ex-table-scroll::-webkit-scrollbar-thumb,.table::-webkit-scrollbar-thumb{background:#707985;border-radius:8px;}

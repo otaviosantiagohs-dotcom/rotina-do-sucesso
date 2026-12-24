@@ -348,7 +348,7 @@ tfoot td{border-bottom:0;background:var(--panel2);font-weight:900}
         <label>Visualizar usuário
           <select id="adminParticipant"></select>
         </label>
-        <span class="admin-tag">Performance/Admin</span>
+        <label>Conta do portal<select id="adminLinkProfile"></select></label><button class="btn" id="adminLinkSave" type="button">Vincular emissor</button><span id="adminLinkStatus" class="admin-tag" aria-live="polite">Performance/Admin</span>
       </div>
 
       <section class="hero">
@@ -977,6 +977,7 @@ function renderAdminParticipants(payload){
   state.adminMode=true;
   const participants=Array.isArray(payload.participants)?payload.participants:[];
   const selected=payload.selectedWintourUser||'';
+  const profileSelect=$('adminLinkProfile');profileSelect.replaceChildren();(payload.adminProfiles||[]).forEach(p=>{const o=new Option((p.name||p.username)+' · '+p.username,p.userId);profileSelect.add(o)});$('adminLinkStatus').textContent='Selecione uma conta e um emissor para vincular.';
 
   select.innerHTML='';
   participants.forEach(p=>{
@@ -1215,6 +1216,8 @@ document.querySelectorAll('[data-validation-filter]').forEach(btn=>btn.addEventL
   renderValidationDashboard();
 }));
 
+$('adminLinkSave').addEventListener('click',()=>{const userId=$('adminLinkProfile').value,wintourUser=$('adminParticipant').value;if(!userId||!wintourUser){$('adminLinkStatus').textContent='Selecione a conta do portal e o emissor.';return}$('adminLinkStatus').textContent='Salvando vínculo…';parent.postMessage({type:'rds-campaign-link-user',code:state.selectedCode,userId,wintourUser},'*')});
+window.addEventListener('message',event=>{if(event.data?.type!=='rds-campaign-link-user-result')return;$('adminLinkStatus').textContent=event.data.ok?'Vínculo salvo.':'Falha ao salvar: '+(event.data.message||'tente novamente.')});
 $('adminParticipant').addEventListener('change',e=>{
   const wintourUser=e.target.value;
   if(!state.selectedCode||!wintourUser)return;

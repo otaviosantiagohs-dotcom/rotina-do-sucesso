@@ -1,11 +1,11 @@
-# Portal Unificado do Agente — versão 14.2.2
+# Portal Unificado do Agente — versão 14.2.3
 
 Atualização de 23/12/2026. Base do checkpoint anterior: **14.1.23**; preserva o checkpoint funcional anterior e consolida os ajustes pendentes de resultados, venda, layout e Arena, além de manter as campanhas e permissões da versão anterior. A versão anterior deve permanecer disponível como checkpoint no histórico do GitHub/Vercel.
 
 ## Publicação em homologação
 
 1. Na branch de homologação (Preview) do GitHub, faça upload de todos os arquivos contidos no ZIP, preservando os caminhos. Faça commit. Não mude a branch de produção.
-2. Aguarde o novo deployment Preview na Vercel e abra a URL desse deployment. O título da página e este README devem mostrar 14.2.2.
+2. Aguarde o novo deployment Preview na Vercel e abra a URL desse deployment. O título da página e este README devem mostrar 14.2.3.
 3. Em Campanhas por ZIP, como Performance/Admin, importe separadamente o arquivo CNTACORDO_Campanha_14_2_0.zip. O código CNTACORDO é o mesmo, portanto a configuração existente é atualizada.
 4. Não altere as variáveis de ambiente, credenciais, RLS ou conexões que estiverem funcionando. O pacote não exige uma migração SQL nova. Se a origem não fornecer lucro líquido ou componentes históricos, verifique as permissões e os campos da origem Comercial antes de executar qualquer SQL.
 
@@ -74,4 +74,4 @@ O ZIP contém apenas o material-fonte de publicação, API, assets, scripts nece
 
 ## Arquivo para o GitHub
 
-O ZIP contém os arquivos-fonte e dependências de build da versão 14.2.2, preservando caminhos. Não inclui SQL, APK, testes, `dist`, `node_modules`, segredos ou o ZIP de campanha separado.
+O ZIP contém os arquivos-fonte e dependências de build da versão 14.2.3, preservando caminhos. Não inclui SQL, APK, testes, `dist`, `node_modules`, segredos ou o ZIP de campanha separado.
