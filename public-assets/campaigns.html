@@ -939,16 +939,16 @@ function renderEmissionRanking(payload){
   months.forEach(month=>{const d=new Date(Number(month.slice(0,4)),Number(month.slice(5,7))-1,1);select.add(new Option(new Intl.DateTimeFormat('pt-BR',{month:'long',year:'numeric'}).format(d),month))});
   if(months.length){if(!months.includes(state.selectedMonth))state.selectedMonth=months[0];select.value=state.selectedMonth}
   $('emissionRankPeriod').textContent=`${months.length?new Intl.DateTimeFormat('pt-BR',{month:'long',year:'numeric'}).format(new Date(Number(state.selectedMonth.slice(0,4)),Number(state.selectedMonth.slice(5,7))-1,1)):'Período'} · ${metric.supplierValue||'origem configurada'}`;
-  const selected=payload.selectedWintourUser||payload.ownWintourUser,own=payload.ownStats||{};
-  $('emissionOwnName').textContent=selected||'Vincule seu usuário Wintour';
-  $('emissionOwnCaption').textContent=selected?'Seu resultado nesta campanha':'Peça ao administrador para vincular seu usuário à campanha.';
+  const selected=payload.selectedWintourUser||payload.ownWintourUser,own=payload.ownStats||{},ownDisplay=payload.ownDisplayName||null;
+  $('emissionOwnName').textContent=selected||ownDisplay||'Vincule seu usuário Wintour';
+  $('emissionOwnCaption').textContent=selected?'Seu resultado nesta campanha':ownDisplay?'Seu perfil foi encontrado; emissões não identificadas neste mês.':'Peça ao administrador para vincular seu usuário à campanha.';
   $('emissionOwnCountWrap').classList.toggle('hidden',!visibleFields.includes('own_count'));
   $('emissionOwnRankWrap').classList.toggle('hidden',!visibleFields.includes('own_rank'));
   $('emissionOwnGapWrap').classList.toggle('hidden',!visibleFields.includes('points_to_next'));
   $('emissionOwnCount').textContent=own.count==null?'—':`${fmt(own.count)} pontos`;
   $('emissionOwnRank').textContent=own.rank==null?'—':`${fmt(own.rank)}º lugar`;
   const limit=Number(config.ranking?.limit)||10;
-  $('emissionOwnGapWrap').textContent=own.pointsToNext==null?'Posição e saldo ainda não disponíveis.':own.pointsToNext===0?'Você está na liderança.':own.insideTopTen?`Faltam ${fmt(own.pointsToNext)} pontos para ultrapassar a posição acima.`:`Faltam ${fmt(own.pointsToNext)} pontos para entrar no Top ${limit}.`;
+  $('emissionOwnGapWrap').textContent=own.pointsToNext==null?(ownDisplay&&!selected?'Emissões não identificadas no período.':'Posição e saldo ainda não disponíveis.'):own.pointsToNext===0?'Você está na liderança.':own.insideTopTen?`Faltam ${fmt(own.pointsToNext)} pontos para ultrapassar a posição acima.`:`Faltam ${fmt(own.pointsToNext)} pontos para entrar no Top ${limit}.`;
   const ownAvatar=$('emissionOwnAvatar');ownAvatar.replaceChildren();if(payload.ownAvatarUrl){const img=document.createElement('img');img.src=payload.ownAvatarUrl;img.alt='Avatar de '+(selected||'participante');img.onerror=()=>{ownAvatar.textContent=initials(selected||'')};ownAvatar.append(img)}else ownAvatar.textContent=initials(selected||'');
   $('emissionSelectedFinancialValue').textContent=moneyBRL(payload.selectedFinancialValue);$('emissionRankingTotalValue').textContent=moneyBRL(payload.rankingTotalValue);$('emissionCampaignTotalValue').textContent=moneyBRL(payload.campaignTotalValue);
   $('emissionSelectedFinancialValue').parentElement.classList.add('hidden');

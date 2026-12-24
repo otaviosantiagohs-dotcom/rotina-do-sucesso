@@ -1,43 +1,32 @@
-# Portal Unificado do Agente — versão 14.2.5
+# Portal Unificado do Agente — versão 14.2.6
 
-Pacote de homologação Preview baseado na versão 14.2.4. Esta atualização consolida correções da campanha CNTACORDO e inclui a classificação de venda própria/unidade e o ajuste de apresentação da apuração individual.
+Atualização focada na ligação do card pessoal da CNTACORDO. Corrige uma falha em que o perfil autenticado podia ficar fora da busca geral de perfis e, por isso, o card superior não recebia identidade/avatar embora o cabeçalho do portal mostrasse o Player.
 
-## Publicar o portal
+## Publicar
 
-1. Na branch de homologação/Preview do GitHub, substitua os arquivos pelos conteúdos deste ZIP, mantendo os caminhos e subpastas.
-2. Faça commit e aguarde o deployment Preview na Vercel. Não publique na Production.
-3. Entre no Preview, abra Campanhas e confirme a CNTACORDO com o mês desejado. O portal força uma nova carga da tela e dos dados a cada abertura.
-4. A campanha tem um pacote ZIP separado. Importe-o pelo portal como Performance/Admin se precisar restaurar ou atualizar sua configuração. O ZIP do portal não contém o pacote da campanha.
-5. Esta versão não requer SQL novo. Não altere credenciais, variáveis de ambiente, RLS ou configurações de conexão existentes.
+1. Substitua os arquivos da branch **Preview/homologação** pelos arquivos do `Portal_14_2_6_GitHub.zip`, preservando os caminhos.
+2. Faça commit, aguarde o deployment Preview e confira o título 14.2.6.
+3. Acesse Campanhas com o usuário João e abra CNTACORDO. O card pessoal agora consulta o perfil pelo ID autenticado diretamente e busca o avatar equipado desse mesmo ID, mesmo quando o nome ainda não foi relacionado a uma emissão.
+4. Se o perfil aparecer, mas as emissões continuarem sem associação, entre como Performance/Admin e use a configuração de vínculo Wintour para associar o nome do emissor correto. O sistema só vincula automaticamente quando a correspondência é única; isso evita exibir pontos de outra pessoa.
+5. O ZIP CNTACORDO é separado e pode ser importado pelo portal para restaurar a configuração da campanha.
 
-## O que foi atualizado
+## Correções nesta versão
 
-### CNTACORDO e sessão
+- Busca direta do perfil autenticado por `user_id`, além da leitura geral limitada/paginada.
+- O avatar equipado do próprio usuário é consultado diretamente pelo ID da sessão, sem depender de a campanha já ter resolvido o nome Wintour. O avatar do podium continua associado pelo vínculo seguro de emissor.
+- Quando o perfil é localizado, mas nenhuma emissão pode ser ligada com segurança, o card mostra o nome/avatar do perfil e informa que as emissões não foram identificadas no mês, em vez de exibir uma identidade vazia ou inventar posição/pontos.
+- Mantidas: recarga da campanha ao abrir, invalidação de respostas antigas, controle de cache, unidade com marca/código e regras de visibilidade financeira.
+- Mantida a correção de aprovação: venda própria sempre pode ser escolhida quando emissor e promotor são a mesma pessoa; a unidade da venda é selecionável e Intercâmbio continua opcional. A observação aparece no detalhamento.
+- Mantido o bloco único de competência/período na apuração individual.
 
-- A tela de campanha é recarregada ao abrir. Requisições antigas são descartadas quando a sessão ou o usuário muda; a resposta autenticada usa cabeçalhos sem cache e varia por autorização.
-- A resolução de usuário usa vínculo salvo ou correspondência única do perfil com o emissor Wintour. A correspondência única considera nome completo e usuário do perfil como prefixo do emissor. O vínculo manual administrativo continua disponível quando não há correspondência segura; o portal não adivinha nomes ambíguos.
-- A busca de avatar parte do ID do perfil vinculado e do avatar equipado no Player, incluindo imagens estáticas e do Storage. A campanha segue configurada para exibir avatar no Top 5 e preserva o card individual, o Top 10 e a privacidade financeira para agentes/capitães.
-- A unidade é composta com marca e código, como “SOS CGR”, a partir das relações de unidade e empresa disponíveis no banco.
-- A configuração de campanha mantém contagem por emissor, 1 ponto por emissão válida, mês selecionável, Top 10 com nome/unidade/pontos e valores financeiros reservados ao Performance/Admin.
+## Validação e banco
 
-### Aprovação de vendas
+- `npm run build` passou pelas verificações de integridade 14.2.6.
+- `node --check api/campaigns-admin.js` passou.
+- O ambiente de build não contém credenciais Supabase/Comercial. Não foi possível testar o vínculo com os dados reais nem publicar no Preview.
+- **Não há SQL novo.** Não altere credenciais, RLS ou variáveis de ambiente.
 
-- Quando emissor e promotor são a mesma pessoa, “Venda Própria” sempre fica disponível. O sistema não exige Intercâmbio apenas porque o cadastro do agente aponta para outra unidade.
-- A unidade original da venda permanece selecionável junto das demais unidades comerciais relacionadas ao emissor. Intercâmbio aparece como modalidade opcional se houver uma unidade diferente disponível; o rateio de meta continua obrigatório apenas ao escolher Intercâmbio.
-- A observação da venda continua visível no detalhamento. Venda própria pode ser atribuída à unidade em que ocorreu, mesmo que o agente esteja vinculado a outra loja.
+## Pacotes
 
-### Apuração individual
-
-- A saudação “Olá, João” duplicada foi retirada da tela embutida de apuração.
-- Competência, período e datas ficam reunidos em um único bloco de controles dentro do detalhamento. O intervalo textual repetido foi removido.
-
-## Validação local
-
-- `npm run build` passou nas verificações de integridade da versão 14.2.5.
-- `node --check` passou para a API de campanhas e a visualização individual.
-- O ambiente de build não tinha credenciais Supabase/Comercial. Portanto, não foi possível validar login, vínculo, avatar ou consulta com dados reais nem publicar no Preview. Após o upload, valide esses fluxos no deployment Preview.
-
-## Arquivos
-
-- `Portal_14_2_5_GitHub.zip`: fontes do portal, API e assets para GitHub/Preview. Não inclui SQL, credenciais, testes, `dist`, `node_modules` nem o ZIP externo da campanha.
-- `CNTACORDO_Campanha_14_2_5.zip`: pacote separado para importação da configuração CNTACORDO no portal. Reimportá-lo restaura a configuração; o carregamento de usuário, avatar e unidade é corrigido pelo pacote do portal.
+- `Portal_14_2_6_GitHub.zip`: fonte do portal para GitHub/Preview.
+- `CNTACORDO_Campanha_14_2_6.zip`: configuração CNTACORDO para importar no portal.
