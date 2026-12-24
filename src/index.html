@@ -7960,20 +7960,7 @@ async function refreshAfterUserChange(){
 }
 
 function downloadExcel(rows,filename){
-  if(!currentUser||currentUser.role!=='performance'){alert('Exportação Excel disponível apenas para o Administrador.');return;}const esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');const table=`<table><thead><tr><th>Data</th><th>Empresa</th><th>Unidade</th><th>Agente</th><th>Abordagem no Salão</th><th>Captação Online</th><th>Cotações</th><th>Vendas</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(dateLabel(r.date))}</td><td>${esc(r.company)}</td><td>${esc(r.unit)}</td><td>${esc(r.agent)}</td><td>${r.salao}</td><td>${r.online}</td><td>${r.cotacoes}</td><td>${r.vendas}</td></tr>`).join('')}</tbody></table>`;const blob=new Blob(['\ufeff<html><meta charset="utf-8"><body>'+table+'
-<style id="rds-14-2-1-details">
-#rdsSales .dmo-goal-calc{margin:0 0 15px;border:1px solid var(--line2);border-radius:10px;background:var(--panel);overflow:hidden}
-#rdsSales .dmo-goal-calc>summary{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 14px;cursor:pointer;color:var(--text);list-style:none}
-#rdsSales .dmo-goal-calc>summary::-webkit-details-marker{display:none}
-#rdsSales .dmo-goal-calc>summary strong{font-size:13px}#rdsSales .dmo-goal-calc>summary span{font-size:11px;color:var(--muted)}
-#rdsSales .dmo-goal-calc-body{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:0 12px 12px}
-#rdsSales .dmo-goal-calc-body>div{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 12px;border-top:1px solid var(--line);font-size:12px}
-#rdsSales .dmo-goal-calc-body span{color:var(--muted)}#rdsSales .dmo-goal-calc-body strong{color:var(--text);text-align:right}
-#rdsSales .dmo-cia-scroll{max-height:390px;overflow:auto;overscroll-behavior:contain}#rdsSales .dmo-cia-scroll .dmo-table{min-width:520px}#rdsSales .dmo-cia-more{display:block;margin:7px 0 0;color:var(--muted);font-size:10px}
-#rdsSales .dmo-shell .dmo-grid-three,#rdsSales .dmo-shell .dmo-grid-two{gap:8px;margin-top:8px}#rdsSales .dmo-shell .dmo-card{padding:13px}
-@media(max-width:600px){#rdsSales .dmo-goal-calc-body{grid-template-columns:1fr}#rdsSales .dmo-cia-scroll{max-height:330px}}
-</style>
-</body></html>'],{type:'application/vnd.ms-excel;charset=utf-8'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),200)}
+  if(!currentUser||currentUser.role!=='performance'){alert('Exportação Excel disponível apenas para o Administrador.');return;}const esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');const table=`<table><thead><tr><th>Data</th><th>Empresa</th><th>Unidade</th><th>Agente</th><th>Abordagem no Salão</th><th>Captação Online</th><th>Cotações</th><th>Vendas</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(dateLabel(r.date))}</td><td>${esc(r.company)}</td><td>${esc(r.unit)}</td><td>${esc(r.agent)}</td><td>${r.salao}</td><td>${r.online}</td><td>${r.cotacoes}</td><td>${r.vendas}</td></tr>`).join('')}</tbody></table>`;const blob=new Blob(['\ufeff<html><meta charset="utf-8"><body>'+table+'</body></html>'],{type:'application/vnd.ms-excel;charset=utf-8'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),200)}
 $('#export').addEventListener('click',()=>{if(!currentUser)return;if(!$('#collab').classList.contains('hidden'))downloadExcel(userRows(currentUser).filter(r=>r.date===BUSINESS_TODAY),'rotina_do_sucesso_colaborador.xls');else if(!$('#manager').classList.contains('hidden'))downloadExcel(managerFilteredRows(),'rotina_do_sucesso_gerente.xls');else downloadExcel(performanceFilteredRows(),'rotina_do_sucesso_performance.xls')});
 
 
@@ -11070,7 +11057,6 @@ window.RDSContactExtraction={open,plans:()=>plans.slice(),refresh:loadPlans};set
 #rdsSales .scoped-table-scroll .scoped-table th,#rdsSales .scoped-table-scroll .scoped-table td{min-width:118px!important}
 @media(max-width:700px){#rdsSales .scoped-table-scroll .scoped-table{min-width:980px!important}#rdsSales .dmo-card .dmo-detail-table{min-width:520px!important}}
 </style>
-
 <style id="rds-14-2-1-details">
 #rdsSales .dmo-goal-calc{margin:0 0 15px;border:1px solid var(--line2);border-radius:10px;background:var(--panel);overflow:hidden}
 #rdsSales .dmo-goal-calc>summary{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 14px;cursor:pointer;color:var(--text);list-style:none}
@@ -11082,5 +11068,4 @@ window.RDSContactExtraction={open,plans:()=>plans.slice(),refresh:loadPlans};set
 #rdsSales .dmo-cia-scroll{max-height:390px;overflow:auto;overscroll-behavior:contain}#rdsSales .dmo-cia-scroll .dmo-table{min-width:520px}#rdsSales .dmo-cia-more{display:block;margin:7px 0 0;color:var(--muted);font-size:10px}
 #rdsSales .dmo-shell .dmo-grid-three,#rdsSales .dmo-shell .dmo-grid-two{gap:8px;margin-top:8px}#rdsSales .dmo-shell .dmo-card{padding:13px}
 @media(max-width:600px){#rdsSales .dmo-goal-calc-body{grid-template-columns:1fr}#rdsSales .dmo-cia-scroll{max-height:330px}}
-</style>
-</body></html>
+</style></body></html>

@@ -1,11 +1,11 @@
-# Portal Unificado do Agente — versão 14.2.0
+# Portal Unificado do Agente — versão 14.2.1
 
 Atualização de 23/12/2026. Base do checkpoint anterior: **14.1.23**; preserva o checkpoint funcional anterior e consolida os ajustes pendentes de resultados, venda, layout e Arena, além de manter as campanhas e permissões da versão anterior. A versão anterior deve permanecer disponível como checkpoint no histórico do GitHub/Vercel.
 
 ## Publicação em homologação
 
 1. Na branch de homologação (Preview) do GitHub, faça upload de todos os arquivos contidos no ZIP, preservando os caminhos. Faça commit. Não mude a branch de produção.
-2. Aguarde o novo deployment Preview na Vercel e abra a URL desse deployment. O título da página e este README devem mostrar 14.2.0.
+2. Aguarde o novo deployment Preview na Vercel e abra a URL desse deployment. O título da página e este README devem mostrar 14.2.1.
 3. Em Campanhas por ZIP, como Performance/Admin, importe separadamente o arquivo CNTACORDO_Campanha_14_2_0.zip. O código CNTACORDO é o mesmo, portanto a configuração existente é atualizada.
 4. Não altere as variáveis de ambiente, credenciais, RLS ou conexões que estiverem funcionando. O pacote não exige uma migração SQL nova. Se a origem não fornecer lucro líquido ou componentes históricos, verifique as permissões e os campos da origem Comercial antes de executar qualquer SQL.
 
@@ -26,7 +26,7 @@ O ZIP contém apenas o material-fonte de publicação, API, assets, scripts nece
 
 - Na tabela de agentes para capitão, a ordem é Vendas; Atingimento da Meta / Meta no mesmo campo; % da Meta; Faixa Prem.; Base Prem.; Prem. R$; Over Plus R$; e Over Agência R$. O valor atingido e a meta usam cores distintas.
 - No acesso individual, agente e capitão não recebem Lucro Líquido. Over Agência fica restrito ao capitão; Over Plus permanece visível ao agente e capitão. Os mesmos limites se aplicam ao Excel individual/equipe.
-- O atingimento segue a base destinada à meta (incluindo rateios), nunca o lucro líquido. O detalhe geral agora mostra projeção mensal da empresa e projeção do atingimento em reais pelo ritmo do período.
+- O atingimento segue a base destinada à meta (incluindo rateios), nunca o lucro líquido. No detalhe geral, os cartões de Atingimento da Meta e Projeção de atingimento foram movidos para a seção expansível “Cálculos a 30%”. O cartão “Projeção geral da empresa” foi removido. A lista de companhias aéreas mostra dez linhas inicialmente, com rolagem vertical para consultar as demais; os cartões de análise usam espaçamento mais compacto.
 
 ### Detalhes de resultados
 
@@ -39,7 +39,7 @@ O ZIP contém apenas o material-fonte de publicação, API, assets, scripts nece
 - A importação agora recebe pacotes ZIP com `campaign.json` na raiz. A interface não oferece mais importação avulsa/colagem de JSON. O ZIP é validado no navegador antes do salvamento pela API autenticada.
 - A estrutura de campanha no ZIP define período, origem/métrica, regras, Arena e permissões. O modelo visual continua no portal; o ZIP não executa HTML/JavaScript arbitrário. A CNTACORDO é fornecida como um arquivo separado para importar no portal e não está dentro do pacote GitHub.
 - CNTACORDO conta cada emissão válida como 1 ponto para o emissor, mesmo quando há captador. O público autorizado vê o Top 10 com nome, unidade e pontos e seu próprio cartão com pontos, posição e saldo para passar a posição seguinte ou entrar no Top 10.
-- O Top 5 usa os avatares equipados no Player, sem fotos embutidas no ZIP. A interface preserva a proporção e mostra a posição acima do avatar. As posições seguintes aparecem em lista.
+- O Top 5 usa os avatares equipados no Player, sem fotos embutidas no ZIP. A interface preserva a proporção e mostra a posição acima do avatar. As posições seguintes aparecem em lista. O cartão individual usa o vínculo do usuário autenticado em `campaign_user_links`; confirme o vínculo na campanha se o emissor exibido não for a pessoa logada.
 - Agentes, capitães, aspirantes e captadores não recebem valores de Over individuais, totais da campanha ou totais de Over. Esses dados ficam restritos ao administrador. A opção de Over Plus do participante foi removida; o administrador pode configurar por perfil quais campos e seções de campanha aparecem.
 - O pacote de campanha pode conter `campaign.json` e, opcionalmente, `README.txt`. O portal não executa HTML ou JavaScript importado. Para atualizar uma campanha, importe um ZIP com o mesmo código.
 
@@ -74,4 +74,4 @@ O ZIP contém apenas o material-fonte de publicação, API, assets, scripts nece
 
 ## Arquivo para o GitHub
 
-O ZIP contém os arquivos-fonte e dependências de build da versão 14.2.0, preservando caminhos. Não inclui SQL, APK, testes, `dist`, `node_modules`, segredos ou o ZIP de campanha separado.
+O ZIP contém os arquivos-fonte e dependências de build da versão 14.2.1, preservando caminhos. Não inclui SQL, APK, testes, `dist`, `node_modules`, segredos ou o ZIP de campanha separado.
