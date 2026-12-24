@@ -311,9 +311,9 @@ tfoot td{border-bottom:0;background:var(--panel2);font-weight:900}
     </div>
 
 
-    <section class="panel hidden" id="jsonCampaignManager" aria-label="Gerenciar campanhas por ZIP">
-      <div class="campaign-home-head"><div><h2>Campanhas por ZIP</h2><p>Importe um pacote ZIP com campaign.json na raiz. A aparência usa o modelo padrão e os avatares configurados no Player.</p></div></div>
-      <div class="campaign-action-row"><label class="btn" for="zipCampaignFile">Selecionar ZIP da campanha</label><input id="zipCampaignFile" type="file" accept=".zip,application/zip,application/x-zip-compressed" aria-label="Selecionar ZIP da campanha"><button class="btn" id="zipCampaignImport" type="button" disabled>Incluir campanha</button><span class="sub" id="zipCampaignStatus" role="status">Nenhum pacote selecionado.</span></div>
+    <section class="panel hidden" id="jsonCampaignManager" aria-label="Gerenciar campanhas">
+      <div class="campaign-home-head"><div><h2>Campanhas do portal</h2><p>A CNTACORDO é vinculada diretamente aos dados e perfis do portal. Aqui você controla visibilidade, permissões e remoção.</p></div></div>
+      <div class="campaign-action-row"><span class="sub" id="zipCampaignStatus" role="status">Configurações carregadas do portal.</span></div>
       <div id="jsonCampaignConfigList" class="campaign-grid"></div>
     </section>
 
@@ -941,15 +941,15 @@ function renderEmissionRanking(payload){
   $('emissionRankPeriod').textContent=`${months.length?new Intl.DateTimeFormat('pt-BR',{month:'long',year:'numeric'}).format(new Date(Number(state.selectedMonth.slice(0,4)),Number(state.selectedMonth.slice(5,7))-1,1)):'Período'} · ${metric.supplierValue||'origem configurada'}`;
   const selected=payload.selectedWintourUser||payload.ownWintourUser,own=payload.ownStats||{},ownDisplay=payload.ownDisplayName||null;
   $('emissionOwnName').textContent=selected||ownDisplay||'Vincule seu usuário Wintour';
-  $('emissionOwnCaption').textContent=selected?'Seu resultado nesta campanha':ownDisplay?'Seu perfil foi encontrado; emissões não identificadas neste mês.':'Peça ao administrador para vincular seu usuário à campanha.';
+  $('emissionOwnCaption').textContent=selected?'Seu resultado nesta campanha':ownDisplay?'Seu perfil do portal · aguardando correspondência segura com o emissor':'Peça ao administrador para vincular seu usuário à campanha.';
   $('emissionOwnCountWrap').classList.toggle('hidden',!visibleFields.includes('own_count'));
   $('emissionOwnRankWrap').classList.toggle('hidden',!visibleFields.includes('own_rank'));
   $('emissionOwnGapWrap').classList.toggle('hidden',!visibleFields.includes('points_to_next'));
   $('emissionOwnCount').textContent=own.count==null?'—':`${fmt(own.count)} pontos`;
   $('emissionOwnRank').textContent=own.rank==null?'—':`${fmt(own.rank)}º lugar`;
   const limit=Number(config.ranking?.limit)||10;
-  $('emissionOwnGapWrap').textContent=own.pointsToNext==null?(ownDisplay&&!selected?'Emissões não identificadas no período.':'Posição e saldo ainda não disponíveis.'):own.pointsToNext===0?'Você está na liderança.':own.insideTopTen?`Faltam ${fmt(own.pointsToNext)} pontos para ultrapassar a posição acima.`:`Faltam ${fmt(own.pointsToNext)} pontos para entrar no Top ${limit}.`;
-  const ownAvatar=$('emissionOwnAvatar');ownAvatar.replaceChildren();if(payload.ownAvatarUrl){const img=document.createElement('img');img.src=payload.ownAvatarUrl;img.alt='Avatar de '+(selected||'participante');img.onerror=()=>{ownAvatar.textContent=initials(selected||'')};ownAvatar.append(img)}else ownAvatar.textContent=initials(selected||'');
+  $('emissionOwnGapWrap').textContent=own.pointsToNext==null?(ownDisplay&&!selected?'Vínculo de emissor ainda não confirmado.':'Posição e saldo ainda não disponíveis.'):own.pointsToNext===0?'Você está na liderança.':own.insideTopTen?`Faltam ${fmt(own.pointsToNext)} pontos para ultrapassar a posição acima.`:`Faltam ${fmt(own.pointsToNext)} pontos para entrar no Top ${limit}.`;
+  const ownAvatar=$('emissionOwnAvatar');ownAvatar.replaceChildren();if(payload.ownAvatarUrl){const img=document.createElement('img');img.src=payload.ownAvatarUrl;img.alt='Avatar de '+(ownDisplay||selected||'participante');img.onerror=()=>{ownAvatar.textContent=initials(ownDisplay||selected||'')};ownAvatar.append(img)}else ownAvatar.textContent=initials(ownDisplay||selected||'');
   $('emissionSelectedFinancialValue').textContent=moneyBRL(payload.selectedFinancialValue);$('emissionRankingTotalValue').textContent=moneyBRL(payload.rankingTotalValue);$('emissionCampaignTotalValue').textContent=moneyBRL(payload.campaignTotalValue);
   $('emissionSelectedFinancialValue').parentElement.classList.add('hidden');
   $('emissionRankingTotalValue').parentElement.classList.toggle('hidden',!visibleFields.includes('over_plus_total'));

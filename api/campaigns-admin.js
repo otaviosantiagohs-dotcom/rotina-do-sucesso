@@ -18,6 +18,7 @@ function redactCampaignRow(row,fields){
  const keep=new Set(['month','wintour_user']);if(fields.includes('unit'))keep.add('primary_store');for(const field of fields){const key=map[field];if(key)keep.add(key);if(field==='premiation')keep.add('prem_avg');}
  return Object.fromEntries(Object.entries(row||{}).filter(([key])=>keep.has(key)));
 }
+const nativeCntAcordo={schema:'rotina-sucesso.campaign.v1',config_version:7,code:'CNTACORDO',name:'CNTACORDO · Arena de Emissões',cycle:'2026-12',start_month:'2026-12-01',end_month:'2026-12-31',active:true,description:'Campanha nativa de contagem de emissões CNTACORDO por emissor.',metric:{type:'count',source:'emissions',supplier_field:'supplier',supplier_value:'CNTACORDO',group_by:'issuer',exclude_statuses:['CA','RC','CANCELADO'],label:'Arena de Emissões',unit:'pontos',group_label:'Emissor'},ranking:{limit:10,podium:5,show_avatars:true,columns:['rank','person','unit','count']},presentation:{template:'campaign-arena-v1',personal_card:{enabled:true,fields:['own_count','own_rank','points_to_next']},positions_six_to_ten:'columns'},financials:{participant:{enabled:false},ranking_total:{component:'over_emissor',label:'Over Plus total do Top 10'},campaign_total:{component:'over_ag',label:'Over Agência total · CNTACORDO'}},rules_title:'CNTACORDO · regras da Arena',rules_note:'Cada emissão CNTACORDO vale um ponto para o emissor.',rules:[{title:'Pontuação',text:'Cada emissão válida CNTACORDO vale 1 ponto.'},{title:'Atribuição',text:'O ponto é contado para o emissor, mesmo quando há captador.'},{title:'Ranking',text:'O Top 10 mostra emissor, unidade e pontos; cada participante vê o próprio resultado e saldo.'},{title:'Privacidade',text:'Participantes não veem valores financeiros; Over fica disponível somente ao Performance/Admin.'}],permissions:{view:['performance','capitao','tenente','aspirante','captador'],fields:{capitao:['rank','person','unit','count','own_count','own_rank','points_to_next'],tenente:['rank','person','unit','count','own_count','own_rank','points_to_next'],aspirante:['rank','person','unit','count','own_count','own_rank','points_to_next'],captador:['rank','person','unit','count','own_count','own_rank','points_to_next']}},arena:{enabled:true}};
 const arenaEnabled=config=>config?.metric?.type==='count'&&config.metric.source==='emissions'&&config.arena?.enabled!==false;
 
 const json=(res,status,payload)=>res.status(status).json(payload);
@@ -47,6 +48,14 @@ module.exports=async function campaignsAdmin(req,res){
    if(!response.ok)throw Error('database');
    return data;
   };
+  const readAll=async(path,pageSize=1000)=>{const rows=[];for(let offset=0;offset<=50000;offset+=pageSize){const glue=path.includes('?')?'&':'?';const page=await call(path+glue+'limit='+pageSize+'&offset='+offset);const batch=Array.isArray(page)?page:[];rows.push(...batch);if(batch.length<pageSize)break;}return rows;};
+  const ensureNativeCampaign=async()=>{
+   const existing=await call('campaigns?select=id,code&code=eq.CNTACORDO&limit=1').catch(()=>[]);
+   if(!Array.isArray(existing)||!existing.length)await call('campaigns?on_conflict=code','POST',{code:'CNTACORDO',name:nativeCntAcordo.name,cycle:nativeCntAcordo.cycle,start_month:nativeCntAcordo.start_month,end_month:nativeCntAcordo.end_month,active:true},'resolution=merge-duplicates,return=minimal');
+   const configs=await call('campaign_json_configs?select=code,config,visible&code=eq.CNTACORDO&limit=1').catch(()=>[]);
+   if(!Array.isArray(configs)||!configs.length)await call('campaign_json_configs?on_conflict=code','POST',{code:'CNTACORDO',config:nativeCntAcordo,visible:true,updated_by:profile.user_id,updated_at:new Date().toISOString()},'resolution=merge-duplicates,return=minimal');
+   else if(Number(configs[0]?.config?.config_version||0)<nativeCntAcordo.config_version)await call('campaign_json_configs?code=eq.CNTACORDO','PATCH',{config:nativeCntAcordo,updated_by:profile.user_id,updated_at:new Date().toISOString()},'return=minimal');
+  };
   let level=profile.role==='performance'?'performance':profile.role==='gerente'?'capitao':null;
   if(profile.role==='colaborador'){
    const ps=await call('profiles?select=career_rank&user_id=eq.'+encodeURIComponent(profile.user_id)+'&limit=1');
@@ -60,7 +69,8 @@ module.exports=async function campaignsAdmin(req,res){
    if(req.query?.view==='results'){
     const code=String(req.query.code||'');
     if(!validCode(code))return json(res,400,{status:'invalid_request'});
-    const matches=await call('campaigns?select=id,code,name,cycle,start_month,end_month,active,updated_at&code=eq.'+encodeURIComponent(code)+'&limit=1');
+    let matches=await call('campaigns?select=id,code,name,cycle,start_month,end_month,active,updated_at&code=eq.'+encodeURIComponent(code)+'&limit=1');
+    if((!Array.isArray(matches)||!matches.length)&&code==='CNTACORDO'&&isAdmin){await ensureNativeCampaign();matches=await call('campaigns?select=id,code,name,cycle,start_month,end_month,active,updated_at&code=eq.CNTACORDO&limit=1');}
     const campaign=Array.isArray(matches)?matches[0]:null;
     if(!campaign)return json(res,404,{status:'campaign_not_found'});
     const isAdmin=profile.role==='performance';
@@ -68,9 +78,9 @@ module.exports=async function campaignsAdmin(req,res){
     // JSON campaigns with an emissions count are calculated from the read-only
     // Commercial source. This avoids requiring manual campaign_results inserts.
     let configRows=[],configAvailable=true;try{configRows=await call('campaign_json_configs?select=config,visible&code=eq.'+encodeURIComponent(code)+'&limit=1')}catch{configAvailable=false;}
-    const campaignConfig=Array.isArray(configRows)?configRows[0]?.config:null;
-    if(!isAdmin&&(!configAvailable&&code!=='SOS_PREMIA_2025_2026'||(!campaign.active&&code!=='SOS_PREMIA_2025_2026')||configRows[0]?.visible===false||!permitted(campaignConfig,level)))return json(res,403,{status:'forbidden'});
-    if(arenaRequest&&(!campaign.active||!configAvailable||!arenaEnabled(campaignConfig)||!permitted(campaignConfig,level)||configRows[0]?.visible===false||!fieldsFor(campaignConfig,level,isAdmin).includes('person')||!fieldsFor(campaignConfig,level,isAdmin).includes('count')))return json(res,403,{status:'forbidden'});
+    const campaignConfig=Array.isArray(configRows)?(configRows[0]?.config||(code==='CNTACORDO'?nativeCntAcordo:null)):(code==='CNTACORDO'?nativeCntAcordo:null);
+    if(!isAdmin&&(!configAvailable&&code!=='CNTACORDO'&&code!=='SOS_PREMIA_2025_2026'||(!campaign.active&&code!=='SOS_PREMIA_2025_2026')||configRows[0]?.visible===false||!permitted(campaignConfig,level)))return json(res,403,{status:'forbidden'});
+    if(arenaRequest&&(!campaign.active||(!configAvailable&&code!=='CNTACORDO')||!arenaEnabled(campaignConfig)||!permitted(campaignConfig,level)||configRows[0]?.visible===false||!fieldsFor(campaignConfig,level,isAdmin).includes('person')||!fieldsFor(campaignConfig,level,isAdmin).includes('count')))return json(res,403,{status:'forbidden'});
     if(campaignConfig?.metric?.type==='count'&&campaignConfig?.metric?.source==='emissions'){
      const metric=campaignConfig.metric,ranking=campaignConfig.ranking||{},financials=campaignConfig.financials||{};
      const supplierField=metric.supplier_field,groupBy=metric.group_by;
@@ -131,11 +141,11 @@ module.exports=async function campaignsAdmin(req,res){
       ownLink=Array.isArray(links)?links[0]||null:null;
       const counts=report.counts;
       const normalizeName=value=>String(value||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z0-9]/g,'');
-      const allLinks=await call('campaign_user_links?select=wintour_user,user_id&campaign_id=eq.'+encodeURIComponent(campaign.id)+'&limit=5000').catch(()=>[]);
+      const allLinks=await readAll('campaign_user_links?select=wintour_user,user_id&campaign_id=eq.'+encodeURIComponent(campaign.id)).catch(()=>[]);
       // Resolve account identity and unit from saved links first, then exact profile username/name.
       // Never use fuzzy matching: a guessed identity could show another employee's points/avatar.
       const profileColumns='user_id,username,first_name,last_name,unit_id,company_id';
-      const profileRows=await call('profiles?select='+profileColumns+'&limit=5000').catch(()=>[]);
+      const profileRows=await readAll('profiles?select='+profileColumns).catch(()=>[]);
       // PostgREST may cap broad reads below the requested limit. Always fetch the authenticated
       // account directly by ID so a later profile row cannot appear unlinked in its own card.
       const ownProfileRows=await call('profiles?select='+profileColumns+'&user_id=eq.'+encodeURIComponent(profile.user_id)+'&limit=1').catch(()=>[]);
@@ -175,7 +185,13 @@ module.exports=async function campaignsAdmin(req,res){
       for(const [key,userId] of profileUserIds){const person=profileById.get(userId);const unit=unitNames.get(String(person?.unit_id))||'';if(unit)profileUnits.set(key,unit)}
       if(!ownLink?.wintour_user){
        const resolved=profileIssuer.get(String(profile.user_id));
-       if(resolved)ownLink={wintour_user:resolved,link_method:'unique_profile_name_match'};
+       if(resolved){
+        const key=normalizeName(resolved),sameIssuer=[...profileIssuer.values()].filter(value=>normalizeName(value)===key);
+        if(sameIssuer.length===1){
+         try{await call('campaign_user_links?on_conflict=campaign_id,user_id','POST',{campaign_id:campaign.id,user_id:profile.user_id,wintour_user:resolved,link_method:'unique_profile_name_match'},'resolution=merge-duplicates,return=minimal');ownLink={wintour_user:resolved,link_method:'unique_profile_name_match'};}
+         catch(_){const retry=await call('campaign_user_links?select=wintour_user,link_method&campaign_id=eq.'+encodeURIComponent(campaign.id)+'&user_id=eq.'+encodeURIComponent(profile.user_id)+'&limit=1').catch(()=>[]);ownLink=Array.isArray(retry)?retry[0]||null:null;}
+        }
+       }
       }
       const userIds=[...new Set([...profileUserIds.values(),String(profile.user_id)])];
       const requested=String(req.query.wintour_user||'').trim();
@@ -203,8 +219,8 @@ module.exports=async function campaignsAdmin(req,res){
       const topTotal=visibleFields.includes('over_plus_total')&&report.componentsAvailable&&rankingField?counts.slice(0,limit).reduce((sum,p)=>sum+(p.financialCents[rankingField]||0),0)/100:null;
       const campaignTotal=visibleFields.includes('over_agency_total')&&report.componentsAvailable&&campaignField?(report.campaignFinancialCents[campaignField]||0)/100:null;
       const safeColumns=['rank','person','unit','count'].filter(x=>visibleFields.includes(x));
-      const selectedIndex=selectedRow?counts.findIndex(p=>normalizeName(p.wintourUser)===normalizeName(selected)):-1,selectedRank=selectedIndex>=0?selectedIndex+1:null,selectedCount=selectedRow?.salesCount??null;
-      const nextTargetCount=selectedIndex===0?null:selectedIndex>=limit?counts[limit-1]?.salesCount:selectedIndex>0?counts[selectedIndex-1]?.salesCount:null;
+      const selectedIndex=selectedRow?counts.findIndex(p=>normalizeName(p.wintourUser)===normalizeName(selected)):-1,selectedRank=selectedIndex>=0?selectedIndex+1:null,selectedCount=selectedRow?.salesCount??(!isAdmin&&ownLink?.wintour_user?0:null);
+      const nextTargetCount=selectedIndex===0?null:selectedIndex>=limit?counts[limit-1]?.salesCount:selectedIndex>0?counts[selectedIndex-1]?.salesCount:selectedIndex<0&&selectedCount!==null?counts[Math.min(limit,counts.length)-1]?.salesCount:null;
       const ownStats={...(visibleFields.includes('own_count')?{count:selectedCount}:{}),...(visibleFields.includes('own_rank')?{rank:selectedRank}:{}),...(visibleFields.includes('points_to_next')?{pointsToNext:selectedIndex===0?0:Number.isFinite(nextTargetCount)&&Number.isFinite(selectedCount)?Math.max(0,nextTargetCount-selectedCount+1):null}:{}),insideTopTen:selectedIndex>=0&&selectedIndex<limit};
       return json(res,200,{status:'ok',metricType:'configured_emissions',campaign,selectedMonth:requestedMonth,visibleFields,participants:isAdmin?counts.map(p=>({wintourUser:p.wintourUser,primaryStore:profileUnits.get(normalizeName(p.wintourUser))||''})):[],adminProfiles:isAdmin?(Array.isArray(allProfiles)?allProfiles:[]).map(p=>({userId:String(p.user_id),username:p.username||'',name:[p.first_name,p.last_name].filter(Boolean).join(' ')})):[],selectedWintourUser:isAdmin?selected||null:null,ownWintourUser:ownLink?.wintour_user||null,linkMethod:ownLink?.link_method||null,totalCount:visibleFields.includes('count')?(selectedRow?.salesCount||0):null,ownStats,ownAvatarUrl:ownAvatarUrl||avatarByName.get(normalizeName(selected))||null,ownDisplayName,selectedFinancialValue:null,leaderboard,podium,componentsAvailable:report.componentsAvailable,rankingTotalValue:topTotal,campaignTotalValue:campaignTotal,config:{metric:{label:String(metric.label||'Resultado'),unit:String(metric.unit||'unidade'),supplierValue:supplier,groupLabel:String(metric.group_label||'Emissor')},ranking:{limit,podium,showAvatars:ranking.show_avatars===true,columns:safeColumns},financials:{participant:{enabled:false,label:String(financials.participant?.label||'Valor individual')},rankingTotal:{enabled:visibleFields.includes('over_plus_total'),label:String(financials.ranking_total?.label||'Total do ranking')},campaignTotal:{enabled:visibleFields.includes('over_agency_total'),label:String(financials.campaign_total?.label||'Total da campanha')}},rules:Array.isArray(campaignConfig.rules)?campaignConfig.rules:[],rulesTitle:String(campaignConfig.rules_title||campaign.name||'Regras da campanha'),rulesNote:String(campaignConfig.rules_note||'Regras definidas no JSON desta campanha.')}});
      }finally{if(sql)try{await sql.end({timeout:2})}catch{}}
@@ -231,15 +247,16 @@ module.exports=async function campaignsAdmin(req,res){
     const rows=await call('campaign_results?select=month,wintour_user,sales_count,prem_total,prem_avg,rate,sales_pts,rep_pts,meta_pts,crm_pts,plan_pts,plan_score,plan_source,total,gru_sales,companies,crm_companies,primary_store&campaign_id=eq.'+encodeURIComponent(campaign.id)+'&wintour_user=eq.'+encodeURIComponent(ownLink.wintour_user)+'&order=month.asc');
     const visibleFields=fieldsFor(campaignConfig,level,false);return json(res,200,{status:Array.isArray(rows)&&rows.length?'ok':'no_results',campaign,ownWintourUser:ownLink.wintour_user,linkMethod:ownLink.link_method,visibleFields,rows:Array.isArray(rows)?rows.map(row=>redactCampaignRow(row,visibleFields)):[]});
    }
+   if(isAdmin)await ensureNativeCampaign().catch(err=>console.warn('CNTACORDO nativa · não foi possível preparar registro:',err));
    const rows=await call('campaigns?select=code,name,cycle,start_month,end_month,active,updated_at&order=start_month.desc.nullslast');
    let configs=[],jsonConfigStatus='ok';
    try{configs=await call('campaign_json_configs?select=code,config,visible,updated_at&order=updated_at.desc')}catch(_){jsonConfigStatus='unavailable'}
    const cfg=new Map((Array.isArray(configs)?configs:[]).map(x=>[x.code,x]));
    const campaigns=(Array.isArray(rows)?rows:[]).filter(c=>{
-    const item=cfg.get(c.code),allowed=permitted(item?.config,level);
+    const item=cfg.get(c.code)||(c.code==='CNTACORDO'?{config:nativeCntAcordo,visible:true}:null),allowed=permitted(item?.config,level);
     if(arenaRequest)return c.active===true&&item?.visible===true&&arenaEnabled(item.config)&&allowed;
-    return isAdmin||((c.code==='SOS_PREMIA_2025_2026'||(c.active===true&&jsonConfigStatus==='ok'))&&item?.visible!==false&&allowed);
-   }).map(c=>({...c,arena:arenaEnabled(cfg.get(c.code)?.config)}));
+    return isAdmin||((c.code==='SOS_PREMIA_2025_2026'||(c.active===true&&(jsonConfigStatus==='ok'||c.code==='CNTACORDO')))&&item?.visible!==false&&allowed);
+   }).map(c=>({...c,arena:arenaEnabled(cfg.get(c.code)?.config||(c.code==='CNTACORDO'?nativeCntAcordo:null))}));
    return json(res,200,{status:'ok',campaigns,jsonConfigStatus:isAdmin?jsonConfigStatus:'not_admin',jsonConfigs:isAdmin?(Array.isArray(configs)?configs:[]).map(c=>({code:c.code,name:c.config?.name||c.code,cycle:c.config?.cycle||'',visible:c.visible===true,config:c.config||{},updatedAt:c.updated_at||null})):[]});
   }
   const body=req.body||{};
