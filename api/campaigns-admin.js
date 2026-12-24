@@ -145,14 +145,29 @@ module.exports=async function campaignsAdmin(req,res){
        const keys=[person.username,[person.first_name,person.last_name].filter(Boolean).join(' ')].map(normalizeName).filter(Boolean);
        for(const key of keys){const match=counts.filter(p=>normalizeName(p.wintourUser)===key);if(match.length===1&&!profileUserIds.has(key)){profileUserIds.set(key,String(person.user_id));if(person.unit_id)profileUnits.set(key,String(person.unit_id))}}
       }
+      // Wintour may append the brand/unit to an issuer name (for example
+      // JOÃOLIMA + SOSCGR). Resolve only a unique full-name prefix; never guess
+      // from short first names or when more than one portal account matches.
+      const profileIssuer=new Map();
+      for(const person of (Array.isArray(allProfiles)?allProfiles:[])){
+       const fullName=normalizeName([person.first_name,person.last_name].filter(Boolean).join(' '));
+       const exactKeys=[person.username,fullName].map(normalizeName).filter(Boolean);
+       let matches=counts.filter(p=>exactKeys.includes(normalizeName(p.wintourUser)));
+       if(!matches.length&&fullName.length>=7)matches=counts.filter(p=>normalizeName(p.wintourUser).startsWith(fullName));
+       if(matches.length===1)profileIssuer.set(String(person.user_id),matches[0].wintourUser);
+      }
+      for(const [userId,wintourUser] of profileIssuer){
+       const key=normalizeName(wintourUser),sameIssuer=[...profileIssuer.values()].filter(value=>normalizeName(value)===key);
+       if(sameIssuer.length===1&&!profileUserIds.has(key)){const person=profileById.get(userId);profileUserIds.set(key,userId);if(person?.unit_id)profileUnits.set(key,String(person.unit_id))}
+      }
       const unitIds=[...new Set([...profileById.values()].map(x=>x.unit_id).filter(Boolean).map(String))];
-      const units=unitIds.length?await call('units?select=id,name,short_code,company_id&id=in.('+unitIds.map(encodeURIComponent).join(',')+')&limit=5000').catch(()=>[]):[];const companyIds=[...new Set((Array.isArray(units)?units:[]).map(x=>x.company_id).filter(Boolean).map(String))];const companies=companyIds.length?await call('companies?select=id,name,short_name&id=in.('+companyIds.map(encodeURIComponent).join(',')+')&limit=5000').catch(()=>[]):[];const companyNames=new Map((Array.isArray(companies)?companies:[]).map(x=>[String(x.id),String(x.short_name||x.name||'').trim()]));
+      const units=unitIds.length?await call('units?select=id,name,short_code,company_id&id=in.('+unitIds.map(encodeURIComponent).join(',')+')&limit=5000').catch(()=>[]):[];const companyIds=[...new Set((Array.isArray(units)?units:[]).map(x=>x.company_id).filter(Boolean).map(String))];const companies=companyIds.length?await call('companies?select=id,name&id=in.('+companyIds.map(encodeURIComponent).join(',')+')&limit=5000').catch(()=>[]):[];
+      const companyNames=new Map((Array.isArray(companies)?companies:[]).map(x=>{const full=String(x.name||'').trim(),n=normalizeName(full);let short=full;if(n.includes('SOS'))short='SOS';else if(n.includes('UNIVERSO'))short='UNI';else if(n.includes('CONNECT'))short='CONNECT';else if(n.includes('AZUL'))short='AZUL';return [String(x.id),short]}));
       const unitNames=new Map((Array.isArray(units)?units:[]).map(x=>[String(x.id),`${companyNames.get(String(x.company_id||''))||''} ${String(x.short_code||x.name||'').trim()}`.trim()]));
       for(const [key,userId] of profileUserIds){const person=profileById.get(userId);const unit=unitNames.get(String(person?.unit_id))||'';if(unit)profileUnits.set(key,unit)}
       if(!ownLink?.wintour_user){
-       const ownKeys=[profile.username,[profile.first_name,profile.last_name].filter(Boolean).join(' ')].map(normalizeName).filter(Boolean);
-       const ownMatches=counts.filter(p=>ownKeys.includes(normalizeName(p.wintourUser)));
-       if(ownMatches.length===1)ownLink={wintour_user:ownMatches[0].wintourUser,link_method:'exact_profile_match'};
+       const resolved=profileIssuer.get(String(profile.user_id));
+       if(resolved)ownLink={wintour_user:resolved,link_method:'unique_profile_name_match'};
       }
       const userIds=[...new Set(profileUserIds.values())];
       const requested=String(req.query.wintour_user||'').trim();
@@ -220,7 +235,9 @@ module.exports=async function campaignsAdmin(req,res){
    if(!validCode(body.code)||typeof body.wintourUser!=='string'||!body.wintourUser.trim()||typeof body.userId!=='string'||!body.userId.trim())return json(res,400,{status:'invalid_request',message:'Selecione o emissor e o usuário do portal.'});
    const found=await call('campaigns?select=id,code&code=eq.'+encodeURIComponent(body.code)+'&limit=1');const campaign=Array.isArray(found)?found[0]:null;if(!campaign)return json(res,404,{status:'not_found',message:'Campanha não encontrada.'});
    const user=await call('profiles?select=user_id&user_id=eq.'+encodeURIComponent(body.userId)+'&limit=1');if(!Array.isArray(user)||!user.length)return json(res,404,{status:'user_not_found',message:'Usuário do portal não encontrado.'});
-   await call('campaign_user_links?on_conflict=campaign_id,user_id','POST',{campaign_id:campaign.id,user_id:body.userId,wintour_user:body.wintourUser.trim(),link_method:'admin_campaign_link'},'resolution=merge-duplicates,return=minimal');
+   const existing=await call('campaign_user_links?select=campaign_id,user_id&campaign_id=eq.'+encodeURIComponent(campaign.id)+'&user_id=eq.'+encodeURIComponent(body.userId)+'&limit=1');
+   if(Array.isArray(existing)&&existing.length)await call('campaign_user_links?campaign_id=eq.'+encodeURIComponent(campaign.id)+'&user_id=eq.'+encodeURIComponent(body.userId),'PATCH',{wintour_user:body.wintourUser.trim(),link_method:'admin_campaign_link'},'return=minimal');
+   else await call('campaign_user_links','POST',{campaign_id:campaign.id,user_id:body.userId,wintour_user:body.wintourUser.trim(),link_method:'admin_campaign_link'},'return=minimal');
    return json(res,200,{status:'linked',code:body.code,wintourUser:body.wintourUser.trim()});
   }
   if(body.action==='import_package'){
