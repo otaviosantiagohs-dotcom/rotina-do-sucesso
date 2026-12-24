@@ -7,7 +7,7 @@
 <meta name="rotina-supabase-publishable-key" content="">
 <meta content="default-src 'self'; object-src 'none'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'none'; frame-src 'self' data: blob:; font-src 'self' data:; form-action 'none'; base-uri 'none'" http-equiv="Content-Security-Policy"/><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
 <meta charset="utf-8"/><meta content="#050608" name="theme-color"><meta content="dark light" name="color-scheme"/><meta content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1" name="viewport"/>
-<title>Portal Unificado do Agente | Grupo SOS — V14.2.0</title>
+<title>Portal Unificado do Agente | Grupo SOS — V14.2.1</title>
 <script>/* V9 — tema aplicado antes da pintura (evita piscar) */(function(){var t='dark';try{var s=localStorage.getItem('rds-theme');if(s==='light'||s==='dark')t=s}catch(e){}document.documentElement.setAttribute('data-theme',t);var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',t==='light'?'#f2f0ec':'#050608')})();</script>
 <style>
 :root{--bg:#0b0e12;--panel:#12171d;--panel2:#171d24;--line:#27303a;--text:#f5f7fa;--muted:#8d98a5;--red:#e43b32;--green:#61d394;--amber:#e9b45d}
@@ -7960,7 +7960,20 @@ async function refreshAfterUserChange(){
 }
 
 function downloadExcel(rows,filename){
-  if(!currentUser||currentUser.role!=='performance'){alert('Exportação Excel disponível apenas para o Administrador.');return;}const esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');const table=`<table><thead><tr><th>Data</th><th>Empresa</th><th>Unidade</th><th>Agente</th><th>Abordagem no Salão</th><th>Captação Online</th><th>Cotações</th><th>Vendas</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(dateLabel(r.date))}</td><td>${esc(r.company)}</td><td>${esc(r.unit)}</td><td>${esc(r.agent)}</td><td>${r.salao}</td><td>${r.online}</td><td>${r.cotacoes}</td><td>${r.vendas}</td></tr>`).join('')}</tbody></table>`;const blob=new Blob(['\ufeff<html><meta charset="utf-8"><body>'+table+'</body></html>'],{type:'application/vnd.ms-excel;charset=utf-8'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),200)}
+  if(!currentUser||currentUser.role!=='performance'){alert('Exportação Excel disponível apenas para o Administrador.');return;}const esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');const table=`<table><thead><tr><th>Data</th><th>Empresa</th><th>Unidade</th><th>Agente</th><th>Abordagem no Salão</th><th>Captação Online</th><th>Cotações</th><th>Vendas</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(dateLabel(r.date))}</td><td>${esc(r.company)}</td><td>${esc(r.unit)}</td><td>${esc(r.agent)}</td><td>${r.salao}</td><td>${r.online}</td><td>${r.cotacoes}</td><td>${r.vendas}</td></tr>`).join('')}</tbody></table>`;const blob=new Blob(['\ufeff<html><meta charset="utf-8"><body>'+table+'
+<style id="rds-14-2-1-details">
+#rdsSales .dmo-goal-calc{margin:0 0 15px;border:1px solid var(--line2);border-radius:10px;background:var(--panel);overflow:hidden}
+#rdsSales .dmo-goal-calc>summary{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 14px;cursor:pointer;color:var(--text);list-style:none}
+#rdsSales .dmo-goal-calc>summary::-webkit-details-marker{display:none}
+#rdsSales .dmo-goal-calc>summary strong{font-size:13px}#rdsSales .dmo-goal-calc>summary span{font-size:11px;color:var(--muted)}
+#rdsSales .dmo-goal-calc-body{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:0 12px 12px}
+#rdsSales .dmo-goal-calc-body>div{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 12px;border-top:1px solid var(--line);font-size:12px}
+#rdsSales .dmo-goal-calc-body span{color:var(--muted)}#rdsSales .dmo-goal-calc-body strong{color:var(--text);text-align:right}
+#rdsSales .dmo-cia-scroll{max-height:390px;overflow:auto;overscroll-behavior:contain}#rdsSales .dmo-cia-scroll .dmo-table{min-width:520px}#rdsSales .dmo-cia-more{display:block;margin:7px 0 0;color:var(--muted);font-size:10px}
+#rdsSales .dmo-shell .dmo-grid-three,#rdsSales .dmo-shell .dmo-grid-two{gap:8px;margin-top:8px}#rdsSales .dmo-shell .dmo-card{padding:13px}
+@media(max-width:600px){#rdsSales .dmo-goal-calc-body{grid-template-columns:1fr}#rdsSales .dmo-cia-scroll{max-height:330px}}
+</style>
+</body></html>'],{type:'application/vnd.ms-excel;charset=utf-8'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),200)}
 $('#export').addEventListener('click',()=>{if(!currentUser)return;if(!$('#collab').classList.contains('hidden'))downloadExcel(userRows(currentUser).filter(r=>r.date===BUSINESS_TODAY),'rotina_do_sucesso_colaborador.xls');else if(!$('#manager').classList.contains('hidden'))downloadExcel(managerFilteredRows(),'rotina_do_sucesso_gerente.xls');else downloadExcel(performanceFilteredRows(),'rotina_do_sucesso_performance.xls')});
 
 
@@ -9491,7 +9504,8 @@ function resultNote(s,missing,normal){
  if(s.estimates)notes.push(s.estimates+' estimadas pela faixa atual');
  return notes.length?notes.join(' · '):normal;
 }
-function dmoFinancialKpis(s,goal=null){return dmoKpi('Vendas',s.n,`${s.financialCount} com base apurada · ${s.records} registros`,'✈')+dmoKpi('Base de Premiação',dmoFmt(s.basis),s.missingBasis?'Parcial · campos ausentes':'DU/RAV Líquida + Premiação Agência − Custas MP')+dmoKpi('Premiação',dmoPrize(s),resultNote(s,s.pendingPrem,'Agentes e captadores · sem Over Plus'))+dmoKpi('Atingimento da Meta',dmoMeta(s,'eligible'),goal!=null?'Meta: '+dmoFmt(goal):'Base × 70% · conforme rateios')+dmoKpi('Lucro Líquido',dmoNet(s),resultNote(s,s.missingNet,'Base de Premiação − Premiação'))+dmoKpi('Lucro por dia',dmoFmt(s.perDay),'Média em '+s.days+' dias'+(s.missingNet?' · parcial':''))+dmoKpi('Over Plus',dmoFmt(s.plus),'Incentivo do emissor')+dmoKpi('Over Agência',dmoFmt(s.over),'Incentivo da empresa');}
+function dmoFinancialKpis(s,goal=null,includeAttainment=true){return dmoKpi('Vendas',s.n,`${s.financialCount} com base apurada · ${s.records} registros`,'✈')+dmoKpi('Base de Premiação',dmoFmt(s.basis),s.missingBasis?'Parcial · campos ausentes':'DU/RAV Líquida + Premiação Agência − Custas MP')+dmoKpi('Premiação',dmoPrize(s),resultNote(s,s.pendingPrem,'Agentes e captadores · sem Over Plus'))+(includeAttainment?dmoKpi('Atingimento da Meta',dmoMeta(s,'eligible'),goal!=null?'Meta: '+dmoFmt(goal):'Base × 70% · conforme rateios'):'')+dmoKpi('Lucro Líquido',dmoNet(s),resultNote(s,s.missingNet,'Base de Premiação − Premiação'))+dmoKpi('Lucro por dia',dmoFmt(s.perDay),'Média em '+s.days+' dias'+(s.missingNet?' · parcial':''))+dmoKpi('Over Plus',dmoFmt(s.plus),'Incentivo do emissor')+dmoKpi('Over Agência',dmoFmt(s.over),'Incentivo da empresa');}
+function dmoGoalCalculations(s){return `<details class="dmo-goal-calc"><summary><strong>Cálculos a 30%</strong><span>Ver cálculos⌄</span></summary><div class="dmo-goal-calc-body"><div><span>Atingimento da Meta</span><strong>${dmoMeta(s,'eligible')}</strong></div><div><span>Projeção de atingimento da meta</span><strong>${dmoFmt(s.metaProjection)}</strong></div></div></details>`}
 function dmoHead(title,sub=''){return `<div class="dmo-panel-head"><h2>${title}</h2>${sub?`<small>${sub}</small>`:''}</div>`}
 function dmoBadge(){return '<span class="rr-muted">Período selecionado</span>';}
 function dmoProgress(num,max){return `<div class="dmo-bar"><span style="width:${Math.min(100,Math.max(0,max?num/max*100:0))}%"></span></div>`}
@@ -9504,11 +9518,11 @@ function dmoLead(rs){const eligible=rs.filter(x=>x.issued&&Number.isFinite(x.lea
  const row=([label,a,b],i=-1)=>{const n=eligible.filter(x=>x.lead>=a&&x.lead<=b).length;return `<div class="dmo-leadline"><div><span>${esc(label)}</span><b>${n} bilhetes</b>${i<0?'':`<button type="button" class="rr-btn" data-lead-remove="${i}" aria-label="Remover faixa ${esc(label)}">×</button>`}</div>${dmoProgress(n,max)}</div>`;};
  return bins.map(x=>row(x)).join('')+leadCustomRanges.map((x,i)=>row([x[0]+' a '+x[1]+' dias',...x],i)).join('')+`<button type="button" class="rr-btn dmo-add-lead" id="rds-lead-add" aria-expanded="${leadCustomOpen}">＋ Adicionar faixa personalizada</button>${leadCustomOpen?'<form id="rds-lead-custom" class="rds-lead-filter"><label>De <input type="number" min="0" step="1" name="min" required></label><label>Até <input type="number" min="0" step="1" name="max" required></label><button class="rr-btn" type="submit">Adicionar</button><small role="status" id="rds-lead-error"></small></form>':''}`;
 }
-function dmoCia(rs){const eligible=rs.filter(r=>r.issued),groups=dmoGroup(eligible,'airline').filter(x=>x.stat.n>0).sort((a,b)=>b.stat.n-a.stat.n||String(a.name).localeCompare(String(b.name),'pt-BR')),n=Math.max(1,eligible.length);return `<div class="dmo-scroll dmo-tight dmo-detail-scroll" tabindex="0" role="region" aria-label="Benchmarking de companhias"><table class="dmo-table dmo-category-table dmo-detail-table"><thead><tr><th>Cia</th><th>Quantidade de vendas</th><th>Tarifa total</th><th>Margem de lucratividade</th></tr></thead><tbody>${groups.map(x=>`<tr><th>${esc(x.name)}</th><td>${x.stat.n}${dmoProgress(x.stat.n,n)}</td><td>${dmoFmt(x.stat.tariff)}</td><td>${pct(x.stat.margin)}</td></tr>`).join('')}</tbody></table>${groups.length?'':'<p class="rr-muted">Nenhuma emissão no período.</p>'}</div>`;}
+function dmoCia(rs){const eligible=rs.filter(r=>r.issued),groups=dmoGroup(eligible,'airline').filter(x=>x.stat.n>0).sort((a,b)=>b.stat.n-a.stat.n||String(a.name).localeCompare(String(b.name),'pt-BR')),n=Math.max(1,eligible.length);return `<div class="dmo-scroll dmo-tight dmo-detail-scroll dmo-cia-scroll" tabindex="0" role="region" aria-label="Benchmarking de companhias"><table class="dmo-table dmo-category-table dmo-detail-table"><thead><tr><th>Cia</th><th>Quantidade de vendas</th><th>Tarifa total</th><th>Margem de lucratividade</th></tr></thead><tbody>${groups.slice(0,10).map(x=>`<tr><th>${esc(x.name)}</th><td>${x.stat.n}${dmoProgress(x.stat.n,n)}</td><td>${dmoFmt(x.stat.tariff)}</td><td>${pct(x.stat.margin)}</td></tr>`).join('')}</tbody></table>${groups.length?'':'<p class="rr-muted">Nenhuma emissão no período.</p>'}</div>${groups.length>10?`<small class="dmo-cia-more">Mostrando 10 de ${groups.length} companhias · role para ver as demais</small>`:''}`;}
 
 
 function dmoDetailsView(rs){let data=dmoData(rs),s=dmoAggregate(data),success=s.records?100*s.issued/s.records:0;return `
-<div class="dmo-kpi-grid dmo-five">${dmoFinancialKpis(s)}${dmoKpi('Projeção geral da empresa',dmoFmt(s.projection),'Valor mensal pelo ritmo do período')}${dmoKpi('Projeção de atingimento da meta',dmoFmt(s.metaProjection),'Base de atingimento × ritmo do mês')}</div>
+<div class="dmo-kpi-grid dmo-five">${dmoFinancialKpis(s,null,false)}</div>${dmoGoalCalculations(s)}
 <div class="dmo-grid-two dmo-overview"><section class="dmo-card">${dmoHead('Detalhamento diário (volume e margem)')}<p class="dmo-help">Barras roxas: emitidos · área cinza: total de vendas.</p>${dmoDaily(data,true)}</section><section class="dmo-card">${dmoHead('Saúde operacional')}<div class="dmo-health"><strong>${pct(success)}</strong><span>Percentual elegível na apuração</span></div><div class="dmo-health-count"><div><b>${s.issued}</b><span>Vendas válidas</span></div><div><b>${s.cancel}</b><span>Não elegíveis</span></div></div>${dmoProgress(s.issued,s.records)}</section></div>
 <div class="dmo-grid-three"><section class="dmo-card">${dmoHead('Lead time médio',Number.isFinite(s.lead)?s.lead.toFixed(1).replace('.',',')+' dias':'Não informado')}${dmoLead(data)}</section><section class="dmo-card">${dmoHead('Benchmarking de cias')}${dmoCia(data)}</section><section class="dmo-card">${dmoHead('Margem por produto')}${dmoBreak(data,'product',{limit:8,compact:true})}</section></div>
 <div class="dmo-grid-three"><section class="dmo-card">${dmoHead('Venda por fornecedor')}${dmoBreak(data,'supplier',{compact:true})}</section><section class="dmo-card">${dmoHead('Venda por forma de pagamento')}${dmoBreak(data,'payment',{compact:true})}</section><section class="dmo-card">${dmoHead('Motivos de viagem')}${dmoBreak(data,'motive',{compact:true})}</section></div>
@@ -10845,7 +10859,7 @@ let scheduled=false;const update=()=>{if(scheduled)return;scheduled=true;setTime
 const app=$('#app');if(app)new MutationObserver(update).observe(app,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
 window.RDSContactExtraction={open,plans:()=>plans.slice(),refresh:loadPlans};setTimeout(refreshCalendar,500);
 })();
-</script><script id="rds-v124-brand-fix">(function(){const update=()=>{const brand=document.querySelector('#app .top .brand b');if(brand)brand.textContent='Portal Unificado do Agente';const splash=document.querySelector('#login h1');if(splash)splash.textContent='PORTAL UNIFICADO DO AGENTE';document.title='Portal Unificado do Agente | Grupo SOS — V14.2.0';};update();document.addEventListener('DOMContentLoaded',update);})();</script><style id="v1346-structural-css">
+</script><script id="rds-v124-brand-fix">(function(){const update=()=>{const brand=document.querySelector('#app .top .brand b');if(brand)brand.textContent='Portal Unificado do Agente';const splash=document.querySelector('#login h1');if(splash)splash.textContent='PORTAL UNIFICADO DO AGENTE';document.title='Portal Unificado do Agente | Grupo SOS — V14.2.1';};update();document.addEventListener('DOMContentLoaded',update);})();</script><style id="v1346-structural-css">
 #rdsSales .dmo-scroll,.rr-captain-table .rr-agent-table-scroll,.ex-table-scroll,.table{scrollbar-width:thin!important;scrollbar-color:#707985 var(--panel2,#161a21);-ms-overflow-style:auto!important;}
 #rdsSales .dmo-scroll::-webkit-scrollbar,.rr-captain-table .rr-agent-table-scroll::-webkit-scrollbar,.ex-table-scroll::-webkit-scrollbar,.table::-webkit-scrollbar{height:9px}
 #rdsSales .dmo-scroll::-webkit-scrollbar-thumb,.rr-agent-table-scroll::-webkit-scrollbar-thumb,.ex-table-scroll::-webkit-scrollbar-thumb,.table::-webkit-scrollbar-thumb{background:#707985;border-radius:8px;}
@@ -11055,5 +11069,18 @@ window.RDSContactExtraction={open,plans:()=>plans.slice(),refresh:loadPlans};set
 #rdsSales .scoped-table-scroll .scoped-table th:first-child{min-width:170px!important;max-width:230px!important}
 #rdsSales .scoped-table-scroll .scoped-table th,#rdsSales .scoped-table-scroll .scoped-table td{min-width:118px!important}
 @media(max-width:700px){#rdsSales .scoped-table-scroll .scoped-table{min-width:980px!important}#rdsSales .dmo-card .dmo-detail-table{min-width:520px!important}}
+</style>
+
+<style id="rds-14-2-1-details">
+#rdsSales .dmo-goal-calc{margin:0 0 15px;border:1px solid var(--line2);border-radius:10px;background:var(--panel);overflow:hidden}
+#rdsSales .dmo-goal-calc>summary{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 14px;cursor:pointer;color:var(--text);list-style:none}
+#rdsSales .dmo-goal-calc>summary::-webkit-details-marker{display:none}
+#rdsSales .dmo-goal-calc>summary strong{font-size:13px}#rdsSales .dmo-goal-calc>summary span{font-size:11px;color:var(--muted)}
+#rdsSales .dmo-goal-calc-body{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:0 12px 12px}
+#rdsSales .dmo-goal-calc-body>div{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 12px;border-top:1px solid var(--line);font-size:12px}
+#rdsSales .dmo-goal-calc-body span{color:var(--muted)}#rdsSales .dmo-goal-calc-body strong{color:var(--text);text-align:right}
+#rdsSales .dmo-cia-scroll{max-height:390px;overflow:auto;overscroll-behavior:contain}#rdsSales .dmo-cia-scroll .dmo-table{min-width:520px}#rdsSales .dmo-cia-more{display:block;margin:7px 0 0;color:var(--muted);font-size:10px}
+#rdsSales .dmo-shell .dmo-grid-three,#rdsSales .dmo-shell .dmo-grid-two{gap:8px;margin-top:8px}#rdsSales .dmo-shell .dmo-card{padding:13px}
+@media(max-width:600px){#rdsSales .dmo-goal-calc-body{grid-template-columns:1fr}#rdsSales .dmo-cia-scroll{max-height:330px}}
 </style>
 </body></html>
