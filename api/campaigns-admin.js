@@ -5,6 +5,19 @@ const {rpc}=require('../lib/commercial-access.cjs');
 const {managerRole}=require('../lib/homologation.cjs');
 const levels=new Set(['performance','capitao','tenente','aspirante','captador']);
 const permitted=(config,level)=>!config?.permissions?.view||(Array.isArray(config.permissions.view)&&config.permissions.view.includes(level));
+const permissionFields=new Set(['rank','person','unit','count','own_count','own_rank','points_to_next','over_plus_total','over_agency_total','score','rate','premiation','sales_pts','rep_pts','meta_pts','crm_pts','plan_pts','plan_score','plan_source','gru_sales','companies','crm_companies']);
+const defaultVisibleFields=['rank','person','unit','count'];
+const defaultLegacyFields=['count','score','rate','premiation','sales_pts','rep_pts','meta_pts','crm_pts','plan_pts','plan_score','plan_source','gru_sales','companies','crm_companies'];
+function fieldsFor(config,level,isAdmin){
+ if(isAdmin)return [...permissionFields];
+ const configured=config?.permissions?.fields?.[level];
+ return Array.isArray(configured)?configured.filter(x=>permissionFields.has(x)):(config?.metric?.type==='count'&&config?.metric?.source==='emissions'?defaultVisibleFields:defaultLegacyFields);
+}
+function redactCampaignRow(row,fields){
+ const map={count:'sales_count',score:'total',rate:'rate',premiation:'prem_total',sales_pts:'sales_pts',rep_pts:'rep_pts',meta_pts:'meta_pts',crm_pts:'crm_pts',plan_pts:'plan_pts',plan_score:'plan_score',plan_source:'plan_source',gru_sales:'gru_sales',companies:'companies',crm_companies:'crm_companies'};
+ const keep=new Set(['month','wintour_user']);if(fields.includes('unit'))keep.add('primary_store');for(const field of fields){const key=map[field];if(key)keep.add(key);if(field==='premiation')keep.add('prem_avg');}
+ return Object.fromEntries(Object.entries(row||{}).filter(([key])=>keep.has(key)));
+}
 const arenaEnabled=config=>config?.metric?.type==='count'&&config.metric.source==='emissions'&&config.arena?.enabled!==false;
 
 const json=(res,status,payload)=>res.status(status).json(payload);
@@ -55,7 +68,7 @@ module.exports=async function campaignsAdmin(req,res){
     let configRows=[],configAvailable=true;try{configRows=await call('campaign_json_configs?select=config,visible&code=eq.'+encodeURIComponent(code)+'&limit=1')}catch{configAvailable=false;}
     const campaignConfig=Array.isArray(configRows)?configRows[0]?.config:null;
     if(!isAdmin&&(!configAvailable&&code!=='SOS_PREMIA_2025_2026'||(!campaign.active&&code!=='SOS_PREMIA_2025_2026')||configRows[0]?.visible===false||!permitted(campaignConfig,level)))return json(res,403,{status:'forbidden'});
-    if(arenaRequest&&(!campaign.active||!configAvailable||!arenaEnabled(campaignConfig)||!permitted(campaignConfig,level)||configRows[0]?.visible===false))return json(res,403,{status:'forbidden'});
+    if(arenaRequest&&(!campaign.active||!configAvailable||!arenaEnabled(campaignConfig)||!permitted(campaignConfig,level)||configRows[0]?.visible===false||!fieldsFor(campaignConfig,level,isAdmin).includes('person')||!fieldsFor(campaignConfig,level,isAdmin).includes('count')))return json(res,403,{status:'forbidden'});
     if(campaignConfig?.metric?.type==='count'&&campaignConfig?.metric?.source==='emissions'){
      const metric=campaignConfig.metric,ranking=campaignConfig.ranking||{},financials=campaignConfig.financials||{};
      const supplierField=metric.supplier_field,groupBy=metric.group_by;
@@ -114,16 +127,44 @@ module.exports=async function campaignsAdmin(req,res){
       if(arenaRequest)return json(res,200,{status:'ok',campaign:{code:campaign.code,name:campaign.name},selectedMonth:requestedMonth,limit:Math.min(50,Math.max(1,Number(ranking.limit)||10)),standings:report.counts.map(p=>({id:p.wintourUser.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toUpperCase(),name:p.wintourUser,value:p.salesCount}))});
       const links=await call('campaign_user_links?select=wintour_user,link_method&campaign_id=eq.'+encodeURIComponent(campaign.id)+'&user_id=eq.'+encodeURIComponent(profile.user_id)+'&limit=1');
       ownLink=Array.isArray(links)?links[0]||null:null;
-      const requested=String(req.query.wintour_user||'').trim(),counts=report.counts;
+      const counts=report.counts;
       const normalizeName=value=>String(value||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toUpperCase();
+      const allLinks=await call('campaign_user_links?select=wintour_user,user_id&campaign_id=eq.'+encodeURIComponent(campaign.id)+'&limit=5000').catch(()=>[]);
+      const userIds=[...new Set((Array.isArray(allLinks)?allLinks:[]).map(x=>x.user_id).filter(Boolean))];
+      const profileUnits=new Map(),profileUserIds=new Map();
+      if(userIds.length){
+       const profiles=await call('profiles?select=user_id,unit_id&user_id=in.('+userIds.map(encodeURIComponent).join(',')+')&limit=5000').catch(()=>[]);
+       const unitIds=[...new Set((Array.isArray(profiles)?profiles:[]).map(x=>x.unit_id).filter(Boolean))];
+       const units=unitIds.length?await call('units?select=id,name,short_code&id=in.('+unitIds.map(encodeURIComponent).join(',')+')&limit=5000').catch(()=>[]):[];
+       const names=new Map((Array.isArray(units)?units:[]).map(x=>[String(x.id),String(x.short_code||x.name||'').trim()]));
+       const byId=new Map((Array.isArray(profiles)?profiles:[]).map(x=>[String(x.user_id),names.get(String(x.unit_id))||'']));
+       for(const link of (Array.isArray(allLinks)?allLinks:[])){const key=normalizeName(link.wintour_user),unit=byId.get(String(link.user_id))||'';if(unit)profileUnits.set(key,unit);if(link.user_id)profileUserIds.set(key,String(link.user_id))}
+      }
+      const requested=String(req.query.wintour_user||'').trim();
       const selected=isAdmin&&counts.some(p=>p.wintourUser===requested)?requested:(isAdmin?(counts[0]?.wintourUser||''):(ownLink?.wintour_user||''));
       const selectedRow=counts.find(p=>normalizeName(p.wintourUser)===normalizeName(selected));
       const limit=Math.min(50,Math.max(1,Number(ranking.limit)||10));
       const podium=Math.min(10,Math.max(1,Number(ranking.podium)||5));
-      const leaderboard=counts.slice(0,limit).map((p,index)=>({rank:index+1,wintourUser:p.wintourUser,count:p.salesCount,...(participantEnabled?{participantValue:report.componentsAvailable&&participantField?p.financialCents[participantField]/100||0:null}:{}),rankingValue:report.componentsAvailable&&rankingField?p.financialCents[rankingField]/100||0:null}));
-      const topTotal=report.componentsAvailable&&rankingField?leaderboard.reduce((sum,p)=>sum+(p.rankingValue||0),0):null;
-      const campaignTotal=report.componentsAvailable&&campaignField?(report.campaignFinancialCents[campaignField]||0)/100:null;
-      return json(res,200,{status:'ok',metricType:'configured_emissions',campaign,selectedMonth:requestedMonth,participants:counts.map(p=>({wintourUser:p.wintourUser,primaryStore:''})),selectedWintourUser:selected||null,ownWintourUser:ownLink?.wintour_user||null,linkMethod:ownLink?.link_method||null,totalCount:selectedRow?.salesCount||0,selectedFinancialValue:participantEnabled&&report.componentsAvailable&&selectedRow&&participantField?(selectedRow.financialCents[participantField]||0)/100:null,leaderboard,podium,componentsAvailable:report.componentsAvailable,rankingTotalValue:topTotal,campaignTotalValue:campaignTotal,config:{metric:{label:String(metric.label||'Resultado'),unit:String(metric.unit||'unidade'),supplierValue:supplier,groupLabel:String(metric.group_label||'Emissor')},ranking:{limit,podium,showAvatars:ranking.show_avatars===true,columns:Array.isArray(ranking.columns)?ranking.columns:[]},financials:{participant:{enabled:participantEnabled,label:String(financials.participant?.label||'Valor individual')},rankingTotal:{label:String(financials.ranking_total?.label||'Total do ranking')},campaignTotal:{label:String(financials.campaign_total?.label||'Total da campanha')}},rules:Array.isArray(campaignConfig.rules)?campaignConfig.rules:[],rulesTitle:String(campaignConfig.rules_title||campaign.name||'Regras da campanha'),rulesNote:String(campaignConfig.rules_note||'Regras definidas no JSON desta campanha.')}});
+      const visibleFields=fieldsFor(campaignConfig,level,isAdmin);
+      const avatarByName=new Map();
+      if(ranking.show_avatars===true&&userIds.length){
+       try{
+        const equipped=await call('rds_game_equipped?select=user_id,avatar_id&user_id=in.('+userIds.map(encodeURIComponent).join(',')+')&limit=5000');
+        const avatarIds=[...new Set((Array.isArray(equipped)?equipped:[]).map(x=>x.avatar_id).filter(Boolean))];
+        const catalog=avatarIds.length?await call('rds_game_avatars?select=id,asset_path&id=in.('+avatarIds.map(encodeURIComponent).join(',')+')&enabled=eq.true&limit=5000'):[];
+        const catalogById=new Map((Array.isArray(catalog)?catalog:[]).map(x=>[String(x.id),String(x.asset_path||'')]));
+        const avatarByUser=new Map((Array.isArray(equipped)?equipped:[]).map(x=>[String(x.user_id),catalogById.get(String(x.avatar_id))||'']));
+        for(const [name,userId] of profileUserIds){const path=avatarByUser.get(userId)||'';let url='';if(/^assets\/avatars\/[a-z0-9-]+\.(svg|png|webp)$/i.test(path))url='/'+path;else if(/^avatars\/[a-zA-Z0-9_/-]+\.(png|jpg|jpeg|webp)$/i.test(path))url=base+'/storage/v1/object/public/rds-game-assets/'+path.split('/').map(encodeURIComponent).join('/');if(url)avatarByName.set(name,url)}
+       }catch(_){/* Avatar lookup is optional; names and ranking remain available. */}
+      }
+      const leaderboard=counts.slice(0,limit).map((p,index)=>({... (visibleFields.includes('rank')?{rank:index+1}:{}),...(visibleFields.includes('person')?{wintourUser:p.wintourUser}:{}),...(visibleFields.includes('count')?{count:p.salesCount}:{}),...(visibleFields.includes('unit')&&profileUnits.has(normalizeName(p.wintourUser))?{unit:profileUnits.get(normalizeName(p.wintourUser))}:{}),...(ranking.show_avatars===true?{avatarUrl:avatarByName.get(normalizeName(p.wintourUser))||null}:{}),}));
+      const topTotal=visibleFields.includes('over_plus_total')&&report.componentsAvailable&&rankingField?counts.slice(0,limit).reduce((sum,p)=>sum+(p.financialCents[rankingField]||0),0)/100:null;
+      const campaignTotal=visibleFields.includes('over_agency_total')&&report.componentsAvailable&&campaignField?(report.campaignFinancialCents[campaignField]||0)/100:null;
+      const safeColumns=['rank','person','unit','count'].filter(x=>visibleFields.includes(x));
+      const selectedIndex=selectedRow?counts.findIndex(p=>normalizeName(p.wintourUser)===normalizeName(selected)):-1,selectedRank=selectedIndex>=0?selectedIndex+1:null,selectedCount=selectedRow?.salesCount??null;
+      const nextTargetCount=selectedIndex===0?null:selectedIndex>=limit?counts[limit-1]?.salesCount:selectedIndex>0?counts[selectedIndex-1]?.salesCount:null;
+      const ownStats={...(visibleFields.includes('own_count')?{count:selectedCount}:{}),...(visibleFields.includes('own_rank')?{rank:selectedRank}:{}),...(visibleFields.includes('points_to_next')?{pointsToNext:selectedIndex===0?0:Number.isFinite(nextTargetCount)&&Number.isFinite(selectedCount)?Math.max(0,nextTargetCount-selectedCount+1):null}:{}),insideTopTen:selectedIndex>=0&&selectedIndex<limit};
+      return json(res,200,{status:'ok',metricType:'configured_emissions',campaign,selectedMonth:requestedMonth,visibleFields,participants:isAdmin?counts.map(p=>({wintourUser:p.wintourUser,primaryStore:profileUnits.get(normalizeName(p.wintourUser))||''})):[],selectedWintourUser:isAdmin?selected||null:null,ownWintourUser:ownLink?.wintour_user||null,linkMethod:ownLink?.link_method||null,totalCount:visibleFields.includes('count')?(selectedRow?.salesCount||0):null,ownStats,ownAvatarUrl:avatarByName.get(normalizeName(selected))||null,selectedFinancialValue:null,leaderboard,podium,componentsAvailable:report.componentsAvailable,rankingTotalValue:topTotal,campaignTotalValue:campaignTotal,config:{metric:{label:String(metric.label||'Resultado'),unit:String(metric.unit||'unidade'),supplierValue:supplier,groupLabel:String(metric.group_label||'Emissor')},ranking:{limit,podium,showAvatars:ranking.show_avatars===true,columns:safeColumns},financials:{participant:{enabled:false,label:String(financials.participant?.label||'Valor individual')},rankingTotal:{enabled:visibleFields.includes('over_plus_total'),label:String(financials.ranking_total?.label||'Total do ranking')},campaignTotal:{enabled:visibleFields.includes('over_agency_total'),label:String(financials.campaign_total?.label||'Total da campanha')}},rules:Array.isArray(campaignConfig.rules)?campaignConfig.rules:[],rulesTitle:String(campaignConfig.rules_title||campaign.name||'Regras da campanha'),rulesNote:String(campaignConfig.rules_note||'Regras definidas no JSON desta campanha.')}});
      }finally{if(sql)try{await sql.end({timeout:2})}catch{}}
     }
     if(isAdmin){
@@ -146,7 +187,7 @@ module.exports=async function campaignsAdmin(req,res){
     ownLink=Array.isArray(links)?links[0]||null:null;
     if(!ownLink?.wintour_user)return json(res,200,{status:'unlinked',campaign});
     const rows=await call('campaign_results?select=month,wintour_user,sales_count,prem_total,prem_avg,rate,sales_pts,rep_pts,meta_pts,crm_pts,plan_pts,plan_score,plan_source,total,gru_sales,companies,crm_companies,primary_store&campaign_id=eq.'+encodeURIComponent(campaign.id)+'&wintour_user=eq.'+encodeURIComponent(ownLink.wintour_user)+'&order=month.asc');
-    return json(res,200,{status:Array.isArray(rows)&&rows.length?'ok':'no_results',campaign,ownWintourUser:ownLink.wintour_user,linkMethod:ownLink.link_method,rows:Array.isArray(rows)?rows:[]});
+    const visibleFields=fieldsFor(campaignConfig,level,false);return json(res,200,{status:Array.isArray(rows)&&rows.length?'ok':'no_results',campaign,ownWintourUser:ownLink.wintour_user,linkMethod:ownLink.link_method,visibleFields,rows:Array.isArray(rows)?rows.map(row=>redactCampaignRow(row,visibleFields)):[]});
    }
    const rows=await call('campaigns?select=code,name,cycle,start_month,end_month,active,updated_at&order=start_month.desc.nullslast');
    let configs=[],jsonConfigStatus='ok';
@@ -157,19 +198,21 @@ module.exports=async function campaignsAdmin(req,res){
     if(arenaRequest)return c.active===true&&item?.visible===true&&arenaEnabled(item.config)&&allowed;
     return isAdmin||((c.code==='SOS_PREMIA_2025_2026'||(c.active===true&&jsonConfigStatus==='ok'))&&item?.visible!==false&&allowed);
    }).map(c=>({...c,arena:arenaEnabled(cfg.get(c.code)?.config)}));
-   return json(res,200,{status:'ok',campaigns,jsonConfigStatus:isAdmin?jsonConfigStatus:'not_admin',jsonConfigs:isAdmin?(Array.isArray(configs)?configs:[]).map(c=>({code:c.code,name:c.config?.name||c.code,cycle:c.config?.cycle||'',visible:c.visible===true,updatedAt:c.updated_at||null})):[]});
+   return json(res,200,{status:'ok',campaigns,jsonConfigStatus:isAdmin?jsonConfigStatus:'not_admin',jsonConfigs:isAdmin?(Array.isArray(configs)?configs:[]).map(c=>({code:c.code,name:c.config?.name||c.code,cycle:c.config?.cycle||'',visible:c.visible===true,config:c.config||{},updatedAt:c.updated_at||null})):[]});
   }
   const body=req.body||{};
-  if(body.action==='save'){
+  if(body.action==='import_package'){
    const c=body.config;
-   if(!c||typeof c!=='object'||Array.isArray(c)||c.schema!=='rotina-sucesso.campaign.v1'||!validCode(c.code)||typeof c.name!=='string'||!c.name.trim()||c.name.length>160||typeof c.cycle!=='string'||!validMonth(c.cycle)||!c.metric||typeof c.metric!=='object'||Buffer.byteLength(JSON.stringify(c))>262144)return json(res,400,{status:'invalid_config',message:'Arquivo de campanha inválido ou fora do padrão.'});
-   if(c.permissions!==undefined&&(!Array.isArray(c.permissions?.view)||!c.permissions.view.length||c.permissions.view.some(x=>!levels.has(x))))return json(res,400,{status:'invalid_config',message:'Níveis de acesso à campanha inválidos.'});
+   if(!c||typeof c!=='object'||Array.isArray(c)||c.schema!=='rotina-sucesso.campaign.v1'||!validCode(c.code)||typeof c.name!=='string'||!c.name.trim()||c.name.length>160||typeof c.cycle!=='string'||!validMonth(c.cycle)||!c.metric||typeof c.metric!=='object'||Buffer.byteLength(JSON.stringify(c))>262144)return json(res,400,{status:'invalid_config',message:'campaign.json do pacote ZIP é inválido ou está fora do padrão.'});
+   if(c.permissions!==undefined&&(!Array.isArray(c.permissions?.view)||c.permissions.view.some(x=>!levels.has(x))))return json(res,400,{status:'invalid_config',message:'Níveis de acesso à campanha inválidos.'});
+   if(c.permissions?.fields!==undefined&&(!c.permissions.fields||typeof c.permissions.fields!=='object'||Object.values(c.permissions.fields).some(v=>!Array.isArray(v)||v.some(x=>!permissionFields.has(x)))))return json(res,400,{status:'invalid_config',message:'Os campos permitidos por perfil são inválidos.'});
+   c.permissions={...(c.permissions||{}),view:Array.isArray(c.permissions?.view)?[...new Set(['performance',...c.permissions.view])]:['performance','capitao','tenente','aspirante','captador'],fields:Object.fromEntries(['capitao','tenente','aspirante','captador'].map(role=>[role,Array.isArray(c.permissions?.fields?.[role])?c.permissions.fields[role].filter(x=>permissionFields.has(x)):[...defaultVisibleFields]]))};
    if(c.arena!==undefined&&typeof c.arena?.enabled!=='boolean')return json(res,400,{status:'invalid_config',message:'Configuração da Arena inválida.'});
    if(c.metric.type==='count'&&c.metric.source==='emissions'){
     const f=c.financials||{};const codes=['over_emissor','over_ag','tarifa','taxa_du','taxa_cartao_du','comissao_ag','comissao_mp'];
     const participantEnabled=f.participant?.enabled!==false;
     const financialComponents=[participantEnabled?f.participant?.component:null,f.ranking_total?.component,f.campaign_total?.component].filter(Boolean);
-    if(c.metric.supplier_field!=='supplier'||typeof c.metric.supplier_value!=='string'||!c.metric.supplier_value.trim()||!['issuer','promoter'].includes(c.metric.group_by)||!Array.isArray(c.metric.exclude_statuses)||!c.metric.exclude_statuses.length||(participantEnabled&&!codes.includes(f.participant?.component))||!financialComponents.every(x=>codes.includes(x))||!codes.includes(f.ranking_total?.component)||!codes.includes(f.campaign_total?.component)||!Number.isInteger(c.ranking?.limit)||!Number.isInteger(c.ranking?.podium)||!Array.isArray(c.ranking?.columns)||c.ranking.columns.some(x=>!['rank','person','count','over_plus'].includes(x)))return json(res,400,{status:'invalid_config',message:'A campanha de emissões precisa definir fornecedor, atribuição, status excluídos, valores financeiros, colunas e limites do ranking no JSON.'});
+    if(c.metric.supplier_field!=='supplier'||typeof c.metric.supplier_value!=='string'||!c.metric.supplier_value.trim()||!['issuer','promoter'].includes(c.metric.group_by)||!Array.isArray(c.metric.exclude_statuses)||!c.metric.exclude_statuses.length||(participantEnabled&&!codes.includes(f.participant?.component))||!financialComponents.every(x=>codes.includes(x))||!codes.includes(f.ranking_total?.component)||!codes.includes(f.campaign_total?.component)||!Number.isInteger(c.ranking?.limit)||!Number.isInteger(c.ranking?.podium)||!Array.isArray(c.ranking?.columns)||c.ranking.columns.some(x=>!['rank','person','unit','count'].includes(x)))return json(res,400,{status:'invalid_config',message:'A campanha de emissões precisa definir fornecedor, atribuição, status excluídos, valores financeiros, colunas e limites do ranking no JSON.'});
    }
    const bounds=monthBounds(c.cycle),start=c.start_month||c.startMonth||bounds.start,end=c.end_month||c.endMonth||bounds.end;
    if(!/^20\d\d-\d\d-\d\d$/.test(start)||!/^20\d\d-\d\d-\d\d$/.test(end)||start>end)return json(res,400,{status:'invalid_config',message:'Período da campanha inválido.'});
@@ -178,12 +221,29 @@ module.exports=async function campaignsAdmin(req,res){
    await call('campaigns?on_conflict=code','POST',{code:c.code,name:c.name.trim(),cycle:c.cycle,start_month:start,end_month:end,active:visible},'resolution=merge-duplicates,return=minimal');
    return json(res,200,{status:'saved',code:c.code});
   }
+  if(body.action==='permissions'){
+   if(!validCode(body.code)||!body.permissions||typeof body.permissions!=='object'||Array.isArray(body.permissions))return json(res,400,{status:'invalid_request',message:'Configuração de permissões inválida.'});
+   const permissions=body.permissions;
+   if(!Array.isArray(permissions.view)||permissions.view.some(x=>!levels.has(x))||!permissions.fields||typeof permissions.fields!=='object')return json(res,400,{status:'invalid_request',message:'Selecione os perfis e campos permitidos.'});
+   for(const role of levels){const values=permissions.fields[role]||[];if(!Array.isArray(values)||values.some(x=>!permissionFields.has(x)))return json(res,400,{status:'invalid_request',message:'Há um campo inválido na configuração.'});}
+   const filter='code=eq.'+encodeURIComponent(body.code),found=await call('campaign_json_configs?select=config,visible&'+filter+'&limit=1');
+   let current=Array.isArray(found)?found[0]:null;
+   if(!current){const campaigns=await call('campaigns?select=code,name,cycle,active&'+filter+'&limit=1');const campaign=Array.isArray(campaigns)?campaigns[0]:null;if(!campaign)return json(res,404,{status:'not_found',message:'Campanha não encontrada.'});current={config:{schema:'rotina-sucesso.campaign.permissions.v1',code:campaign.code,name:campaign.name,cycle:campaign.cycle},visible:campaign.active===true};}
+   const nextConfig={...(current.config||{}),permissions:{view:[...new Set(['performance',...permissions.view])],fields:Object.fromEntries([...levels].map(role=>[role,[...new Set(permissions.fields[role]||[])]]))}};
+   const saved=await call('campaign_json_configs?on_conflict=code','POST',{code:body.code,config:nextConfig,visible:current.visible===true,updated_by:profile.user_id,updated_at:new Date().toISOString()},'resolution=merge-duplicates,return=representation');
+   if(!Array.isArray(saved)||!saved.length)return json(res,409,{status:'permissions_not_saved',message:'A configuração não foi salva.'});
+   return json(res,200,{status:'saved',code:body.code,config:nextConfig});
+  }
   if(body.action==='visibility'){
    if(!validCode(body.code)||typeof body.visible!=='boolean')return json(res,400,{status:'invalid_request'});
    const filter='code=eq.'+encodeURIComponent(body.code);
-   const rows=await call('campaigns?'+filter,'PATCH',{active:body.visible},'return=representation');
-   if(!Array.isArray(rows)||!rows.length)return json(res,404,{status:'not_found',message:'Campanha não encontrada.'});
-   await call('campaign_json_configs?'+filter,'PATCH',{visible:body.visible,updated_by:profile.user_id,updated_at:new Date().toISOString()},'return=minimal');
+   const configRows=await call('campaign_json_configs?select=visible&'+filter+'&limit=1');
+   if(!Array.isArray(configRows)||!configRows.length)return json(res,404,{status:'not_found',message:'A configuração JSON desta campanha não foi encontrada.'});
+   const previous=configRows[0].visible===true;
+   const savedConfig=await call('campaign_json_configs?'+filter,'PATCH',{visible:body.visible,updated_by:profile.user_id,updated_at:new Date().toISOString()},'return=representation');
+   if(!Array.isArray(savedConfig)||!savedConfig.length)return json(res,409,{status:'visibility_not_saved',message:'Não foi possível salvar a visibilidade da campanha.'});
+   let rows;try{rows=await call('campaigns?'+filter,'PATCH',{active:body.visible},'return=representation')}catch(error){await call('campaign_json_configs?'+filter,'PATCH',{visible:previous,updated_by:profile.user_id,updated_at:new Date().toISOString()},'return=minimal').catch(()=>{});throw error}
+   if(!Array.isArray(rows)||!rows.length){await call('campaign_json_configs?'+filter,'PATCH',{visible:previous,updated_by:profile.user_id,updated_at:new Date().toISOString()},'return=minimal').catch(()=>{});return json(res,404,{status:'not_found',message:'Campanha não encontrada; a visibilidade foi revertida.'});}
    return json(res,200,{status:'saved',code:body.code,visible:body.visible});
   }
   if(body.action==='delete'){

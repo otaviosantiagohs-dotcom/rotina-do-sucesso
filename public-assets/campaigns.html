@@ -41,6 +41,20 @@ h1{font-size:27px;margin:5px 0 4px;letter-spacing:-.03em}
 .identity small{display:block;margin-top:3px;color:var(--muted);font:600 9.5px var(--mono)}
 .private{margin-left:auto;color:var(--green);font:800 9px var(--mono);letter-spacing:.08em;text-transform:uppercase}
 
+.json-campaign-row{display:block;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--panel2)}
+.json-campaign-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.json-campaign-head strong{display:block}.json-campaign-head small{display:block;margin-top:3px;color:var(--muted)}
+.permission-disclosure{margin-top:10px}.permission-disclosure>summary{cursor:pointer;color:var(--soft);font-weight:800;font-size:12px}.permission-editor{margin-top:11px;border-top:1px solid var(--line);padding-top:10px;display:grid;gap:9px}
+.permission-section{padding:9px;border:1px solid var(--line);border-radius:9px}
+.permission-section h3{margin:0 0 7px;font-size:12px;color:var(--soft)}
+.permission-options{display:flex;gap:7px 12px;flex-wrap:wrap}
+.permission-options label{display:inline-flex;align-items:center;gap:5px;color:var(--soft);font-size:11px;line-height:1.3}
+.permission-options input{accent-color:var(--red)}
+.permission-role-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.permission-save-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.permission-hint{color:var(--muted);font-size:10px}
+@media(max-width:620px){.permission-role-grid{grid-template-columns:1fr}}
+
 /* CENTRAL DE CAMPANHAS */
 
 .validation-admin-btn{display:none}
@@ -88,8 +102,8 @@ h1{font-size:27px;margin:5px 0 4px;letter-spacing:-.03em}
 }
 .campaign-home-head h2{margin:0;font-size:16px}
 .campaign-home-head p{margin:4px 0 0;color:var(--muted);font-size:11px}
-.campaign-action-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-width:0;margin:12px 0 18px}.campaign-action-row .btn{flex:0 1 auto;max-width:100%;white-space:normal}.campaign-action-row #jsonCampaignStatus{flex:1 1 240px;min-width:0;overflow-wrap:anywhere}.campaign-action-row input[type=file]{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}.campaign-action-row input[type=file]:focus-visible+button{outline:2px solid var(--red)}
-@media(max-width:650px){.campaign-action-row{align-items:stretch}.campaign-action-row .btn{width:100%;justify-content:center}.campaign-action-row #jsonCampaignStatus{flex-basis:100%}}
+.campaign-action-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-width:0;margin:12px 0 18px}.campaign-action-row .btn{flex:0 1 auto;max-width:100%;white-space:normal}.campaign-action-row #zipCampaignStatus{flex:1 1 240px;min-width:0;overflow-wrap:anywhere}.campaign-action-row input[type=file]{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}.campaign-action-row input[type=file]:focus-visible+button{outline:2px solid var(--red)}
+@media(max-width:650px){.campaign-action-row{align-items:stretch}.campaign-action-row .btn{width:100%;justify-content:center}.campaign-action-row #zipCampaignStatus{flex-basis:100%}}
 .count{
   border:1px solid var(--line);border-radius:999px;padding:7px 10px;background:var(--panel);
   color:var(--muted);font:800 9px var(--mono);text-transform:uppercase;letter-spacing:.07em
@@ -144,6 +158,8 @@ h1{font-size:27px;margin:5px 0 4px;letter-spacing:-.03em}
   font:800 9px var(--mono);letter-spacing:.08em;text-transform:uppercase
 }
 .emission-ranking{margin-top:12px}.emission-ranking-summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px;border:1px solid var(--red-line);border-radius:12px;background:linear-gradient(120deg,rgba(239,60,53,.1),var(--panel))}.emission-ranking-summary strong{display:block;font-size:15px}.emission-ranking-summary span{display:block;margin-top:4px;color:var(--muted);font-size:11px}.emission-ranking-value{font-size:32px;font-weight:900;color:var(--gold);white-space:nowrap}.emission-podium{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:10px 0}.emission-podium-card{min-width:0;padding:12px 8px;text-align:center;border:1px solid var(--line);border-radius:12px;background:var(--panel)}.emission-podium-card:first-child{border-color:rgba(240,201,106,.55);background:linear-gradient(180deg,rgba(240,201,106,.09),var(--panel))}.emission-avatar{display:grid;place-items:center;width:40px;height:40px;margin:0 auto 7px;border-radius:50%;background:var(--panel2);border:1px solid var(--line2);font-weight:900}.emission-podium-card:first-child .emission-avatar{background:rgba(240,201,106,.14);color:var(--gold)}.emission-podium-card strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}.emission-podium-card small{display:block;margin-top:4px;color:var(--muted);font-size:10px}.emission-ranking-list{overflow-x:auto;border:1px solid var(--line);border-radius:10px}.emission-rank-table{width:100%;border-collapse:collapse;min-width:440px}.emission-rank-table th,.emission-rank-table td{padding:11px 14px;border-bottom:1px solid var(--line);text-align:left}.emission-rank-table th{color:var(--muted);font:800 9px var(--mono);letter-spacing:.1em;text-transform:uppercase;background:var(--panel2)}.emission-rank-table tbody tr:last-child td{border-bottom:0}.emission-rank-table td{font-size:12px}.emission-rank-table td:first-child{width:72px;color:var(--red);font:800 11px var(--mono)}.emission-rank-table td:last-child,.emission-rank-table th:last-child{text-align:right}.emission-rank-table .metric-cell{font-weight:850;color:var(--text);font-variant-numeric:tabular-nums}.campaign-delete-btn{border-color:var(--red-line);color:#ff918c}.emission-month-select{display:grid;gap:4px;color:var(--muted);font:800 9px var(--mono);letter-spacing:.08em;text-transform:uppercase}.emission-month-select select{min-height:38px;min-width:150px;padding:0 10px;border:1px solid var(--line2);border-radius:9px;background:var(--field);color:var(--text);font:700 12px var(--sans)}.emission-financial-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 10px}.emission-financial-stat{padding:12px 14px;border:1px solid var(--line);border-radius:11px;background:var(--panel)}.emission-financial-stat small{display:block;color:var(--muted);font:800 9px var(--mono);letter-spacing:.09em}.emission-financial-stat strong{display:block;margin-top:6px;color:var(--gold);font-size:21px}@media(max-width:600px){.emission-financial-grid{grid-template-columns:1fr}.emission-month-select{width:100%}.emission-month-select select{width:100%}}@media(max-width:600px){.emission-podium{grid-template-columns:repeat(2,minmax(0,1fr))}.emission-podium-card:first-child{grid-column:span 2}.emission-ranking-summary{align-items:flex-start;flex-direction:column}}
+
+.emission-personal-card{display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center;margin:10px 0;padding:16px;border:1px solid rgba(240,201,106,.55);border-radius:14px;background:linear-gradient(120deg,rgba(240,201,106,.1),var(--panel))}.emission-personal-avatar{width:82px;height:112px;display:grid;place-items:center;overflow:hidden;border-radius:12px;background:var(--panel2);border:1px solid var(--line2);font-size:23px;font-weight:900;color:var(--gold)}.emission-personal-avatar img{width:100%;height:100%;object-fit:contain;image-rendering:pixelated}.emission-personal-copy{min-width:0}.emission-personal-copy>strong{font-size:18px}.emission-personal-copy>small{display:block;color:var(--muted);margin:3px 0 10px}.emission-personal-values{display:flex;flex-wrap:wrap;gap:8px}.emission-personal-values span{padding:7px 10px;border-radius:9px;background:var(--panel2);color:var(--muted);font-size:11px}.emission-personal-values b{color:var(--text);font-size:14px;margin-left:5px}.emission-gap{flex-basis:100%;color:var(--gold)!important;font-weight:800}.emission-podium-card{position:relative}.emission-podium-rank{display:inline-block;margin:0 auto 8px;padding:5px 12px;border-radius:99px;background:rgba(239,60,53,.16);border:1px solid var(--red-line);color:#ff938e;font:900 11px var(--mono)}.emission-podium-card:first-child .emission-podium-rank{color:var(--gold);border-color:rgba(240,201,106,.55);background:rgba(240,201,106,.13)}.emission-avatar{width:74px;height:100px;border:0;border-radius:0;background:transparent;color:var(--muted);font-size:21px}.emission-avatar img{width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
 
   .admin-viewer{display:flex;align-items:flex-end;gap:12px;margin:0 0 14px;padding:14px 16px;border:1px solid var(--line);border-radius:16px;background:var(--panel)}
   .admin-viewer label{display:grid;gap:6px;flex:1;color:var(--muted);font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.05em}
@@ -259,7 +275,7 @@ tfoot td{border-bottom:0;background:var(--panel2);font-weight:900}
     .admin-viewer{align-items:stretch;flex-direction:column;padding:12px}
     .admin-viewer .admin-tag{align-self:flex-start}
   }
-.campaign-action-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0}.json-campaign-paste{display:block;width:100%;min-height:140px;margin-top:10px;padding:12px;border:1px solid var(--line2);border-radius:10px;background:var(--field);color:var(--text);font:12px/1.5 ui-monospace,monospace;resize:vertical}.json-campaign-paste.hidden{display:none}.json-campaign-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}.json-campaign-row strong,.json-campaign-row small{display:block}.json-campaign-row small{color:var(--muted);margin-top:4px}.json-campaign-row button{white-space:nowrap}
+.campaign-action-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0}.json-campaign-paste{display:block;width:100%;min-height:140px;margin-top:10px;padding:12px;border:1px solid var(--line2);border-radius:10px;background:var(--field);color:var(--text);font:12px/1.5 ui-monospace,monospace;resize:vertical}.json-campaign-paste.hidden{display:none}.json-campaign-row{display:block;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--panel2)}.json-campaign-row strong,.json-campaign-row small{display:block}.json-campaign-row small{color:var(--muted);margin-top:4px}.json-campaign-row button{white-space:nowrap}
 </style>
 <style>html,body{max-width:100%;overflow-x:hidden} @media(max-width:600px){.table-wrap{overflow:auto;max-width:100%}}</style></head>
 <body>
@@ -295,9 +311,9 @@ tfoot td{border-bottom:0;background:var(--panel2);font-weight:900}
     </div>
 
 
-    <section class="panel hidden" id="jsonCampaignManager" aria-label="Gerenciar campanhas JSON">
-      <div class="campaign-home-head"><div><h2>Campanhas JSON</h2><p>Importe arquivos JSON, altere a visibilidade ou remova campanhas e os resultados associados.</p></div></div>
-      <div class="campaign-action-row"><label class="btn" for="jsonCampaignFile">Selecionar arquivo JSON</label><input id="jsonCampaignFile" type="file" accept="application/json,.json" aria-label="Selecionar arquivo JSON"><button class="btn" id="jsonCampaignImport" type="button" disabled>Incluir campanha</button><span class="sub" id="jsonCampaignStatus" role="status">Nenhum arquivo selecionado.</span></div><label id="jsonCampaignPasteLabel" class="sub hidden" for="jsonCampaignPaste">Alternativa: cole aqui o conteúdo do arquivo JSON.</label><textarea class="json-campaign-paste hidden" id="jsonCampaignPaste" rows="6" spellcheck="false" aria-label="Conteúdo JSON da campanha" placeholder="Cole aqui o conteúdo completo do arquivo JSON da campanha"></textarea>
+    <section class="panel hidden" id="jsonCampaignManager" aria-label="Gerenciar campanhas por ZIP">
+      <div class="campaign-home-head"><div><h2>Campanhas por ZIP</h2><p>Importe um pacote ZIP com campaign.json na raiz. A aparência usa o modelo padrão e os avatares configurados no Player.</p></div></div>
+      <div class="campaign-action-row"><label class="btn" for="zipCampaignFile">Selecionar ZIP da campanha</label><input id="zipCampaignFile" type="file" accept=".zip,application/zip,application/x-zip-compressed" aria-label="Selecionar ZIP da campanha"><button class="btn" id="zipCampaignImport" type="button" disabled>Incluir campanha</button><span class="sub" id="zipCampaignStatus" role="status">Nenhum pacote selecionado.</span></div>
       <div id="jsonCampaignConfigList" class="campaign-grid"></div>
     </section>
 
@@ -389,10 +405,11 @@ tfoot td{border-bottom:0;background:var(--panel2);font-weight:900}
       </section>
     </div>
     <section class="hidden emission-ranking" id="emissionRanking" aria-label="Ranking de emissões">
-      <div class="emission-ranking-summary"><div><strong id="emissionRankTitle">Ranking de emissões</strong><span id="emissionRankPeriod">—</span></div><label class="emission-month-select">Mês da campanha<select id="emissionMonth" aria-label="Mês da campanha"></select></label><div class="emission-ranking-value" id="emissionOwnTotal">0</div></div>
+      <div class="emission-ranking-summary"><div><strong id="emissionRankTitle">Ranking de emissões</strong><span id="emissionRankPeriod">—</span></div><label class="emission-month-select">Mês da campanha<select id="emissionMonth" aria-label="Mês da campanha"></select></label></div>
+      <article class="emission-personal-card" id="emissionPersonalCard"><div class="emission-personal-avatar" id="emissionOwnAvatar" aria-label="Avatar do Player">✦</div><div class="emission-personal-copy"><strong id="emissionOwnName">Seu desempenho</strong><small id="emissionOwnCaption">Seu resultado nesta campanha</small><div class="emission-personal-values"><span id="emissionOwnCountWrap">Emissões <b id="emissionOwnCount">—</b></span><span id="emissionOwnRankWrap">Posição <b id="emissionOwnRank">—</b></span><span class="emission-gap" id="emissionOwnGapWrap">—</span></div></div></article>
       <div class="emission-financial-grid"><article class="emission-financial-stat"><small>VALOR DO PARTICIPANTE</small><strong id="emissionSelectedFinancialValue">—</strong></article><article class="emission-financial-stat"><small>TOTAL DO RANKING</small><strong id="emissionRankingTotalValue">—</strong></article><article class="emission-financial-stat"><small>TOTAL DA CAMPANHA</small><strong id="emissionCampaignTotalValue">—</strong></article></div>
       <div class="emission-podium" id="emissionPodium"></div>
-      <section class="panel"><div class="panel-head"><div><h2>Ranking da campanha</h2><p>As emissões válidas do período, do maior para o menor total.</p></div></div><div class="emission-ranking-list" id="emissionRankingList"></div></section>
+      <section class="panel"><div class="panel-head"><div><h2 id="emissionListTitle">Posições 6 a 10</h2><p>Os cinco primeiros aparecem no destaque acima; esta lista mostra quem vem em seguida.</p></div></div><div class="emission-ranking-list" id="emissionRankingList"></div></section>
     </section>
   </section>
   <section id="validationDashboard" class="hidden validation-dashboard">
@@ -539,16 +556,31 @@ function setStatus(title,text,tag=''){
   $('status').innerHTML=`<div><strong>${esc(title)}</strong><p>${esc(text)}</p>${tag?`<span class="tag">${esc(tag)}</span>`:''}</div>`;
   requestHeight();
 }
+const CAMPAIGN_ROLES=[['capitao','Capitães'],['tenente','Agentes / Tenentes'],['aspirante','Aspirantes'],['captador','Captadores']];
+const CAMPAIGN_FIELDS=[['rank','Posição no Top 10'],['person','Nome no ranking'],['unit','Unidade'],['count','Pontos do Top 10'],['own_count','Meus pontos'],['own_rank','Minha posição'],['points_to_next','Pontos para próxima posição'],['over_plus_total','Over Plus do ranking'],['over_agency_total','Over Agência total'],['score','Pontuação'],['rate','Taxa'],['premiation','Premiação'],['sales_pts','Pontos de vendas'],['rep_pts','Pontos de representação'],['meta_pts','Pontos de meta'],['crm_pts','Pontos de CRM'],['plan_pts','Pontos do plano'],['plan_score','Pontuação do plano'],['plan_source','Origem do plano'],['gru_sales','Vendas GRU'],['companies','Empresas'],['crm_companies','Empresas CRM']];
+function permissionDefaults(config){const p=config?.permissions||{};const view=Array.isArray(p.view)?p.view:['capitao','tenente','aspirante','captador'];const fields={};for(const [role] of CAMPAIGN_ROLES)fields[role]=Array.isArray(p.fields?.[role])?p.fields[role]:['rank','person','unit','count'];return {view,fields}}
 function renderJsonCampaignManager(){
   const panel=$('jsonCampaignManager');if(!panel)return;panel.classList.toggle('hidden',!state.isAdmin);if(!state.isAdmin)return;
   const list=$('jsonCampaignConfigList');list.replaceChildren();
   const byCode=new Map((state.jsonConfigs||[]).map(item=>[item.code,{...item}]));
-  for(const campaign of state.campaigns||[]){const old=byCode.get(campaign.code)||{};byCode.set(campaign.code,{...old,code:campaign.code,name:old.name||campaign.name,cycle:old.cycle||campaign.cycle,visible:campaign.active===true})}
-  for(const item of byCode.values()){const row=document.createElement('div');row.className='json-campaign-row';const info=document.createElement('div');const title=document.createElement('strong');title.textContent=item.name||item.code;const sub=document.createElement('small');sub.textContent=(item.cycle||'')+' · '+(item.visible?'Visível para os usuários':'Oculta');info.append(title,sub);const actions=document.createElement('div');actions.className='campaign-action-row';const button=document.createElement('button');button.type='button';button.className='btn';button.textContent=item.visible?'Ocultar campanha':'Exibir campanha';button.dataset.jsonVisibility=item.code;button.dataset.visible=String(!item.visible);const remove=document.createElement('button');remove.type='button';remove.className='btn campaign-delete-btn';remove.textContent='Excluir campanha';remove.dataset.jsonDelete=item.code;remove.dataset.jsonName=item.name||item.code;actions.append(button,remove);row.append(info,actions);list.append(row)}
-  if(state.jsonConfigStatus==='unavailable'){
-    const note=document.createElement('p');note.className='sub';note.setAttribute('role','status');note.textContent='A lista das campanhas existentes continua disponível. O cadastro JSON precisa da migração de campanhas no Supabase Rotina de Sucesso.';list.append(note);
-  }else if(!list.children.length){const note=document.createElement('p');note.className='sub';note.textContent='Nenhuma campanha JSON cadastrada.';list.append(note)}
-  list.querySelectorAll('[data-json-visibility]').forEach(button=>button.onclick=()=>parent.postMessage({type:'rds-campaign-json-visibility',code:button.dataset.jsonVisibility,visible:button.dataset.visible==='true'},'*'));
+  for(const campaign of state.campaigns||[]){const old=byCode.get(campaign.code)||{};byCode.set(campaign.code,{...old,code:campaign.code,name:old.name||campaign.name,cycle:old.cycle||campaign.cycle,visible:old.visible===undefined?campaign.active===true:old.visible,config:old.config||{code:campaign.code,name:campaign.name,cycle:campaign.cycle}})}
+  for(const item of byCode.values()){
+    const row=document.createElement('article');row.className='json-campaign-row';
+    const header=document.createElement('div');header.className='json-campaign-head';const info=document.createElement('div');const title=document.createElement('strong');title.textContent=item.name||item.code;const sub=document.createElement('small');sub.textContent=(item.cycle||'')+' · '+(item.visible?'Visível para os usuários':'Oculta');info.append(title,sub);
+    const actions=document.createElement('div');actions.className='campaign-action-row';const visibility=document.createElement('button');visibility.type='button';visibility.className='btn';visibility.textContent=item.visible?'Ocultar campanha':'Exibir campanha';visibility.dataset.jsonVisibility=item.code;visibility.dataset.visible=String(!item.visible);const remove=document.createElement('button');remove.type='button';remove.className='btn campaign-delete-btn';remove.textContent='Excluir campanha';remove.dataset.jsonDelete=item.code;remove.dataset.jsonName=item.name||item.code;actions.append(visibility,remove);header.append(info,actions);row.append(header);
+    const permissions=permissionDefaults(item.config),details=document.createElement('details'),summary=document.createElement('summary'),editor=document.createElement('div');details.className='permission-disclosure';summary.textContent='Configurar quem vê e quais dados';details.append(summary);editor.className='permission-editor';
+    const access=document.createElement('section');access.className='permission-section';const accessTitle=document.createElement('h3');accessTitle.textContent='Quem pode abrir esta campanha';const accessOptions=document.createElement('div');accessOptions.className='permission-options';
+    for(const [role,label] of CAMPAIGN_ROLES){const lab=document.createElement('label'),input=document.createElement('input');input.type='checkbox';input.checked=permissions.view.includes(role);input.dataset.permissionView=role;lab.append(input,document.createTextNode(label));accessOptions.append(lab)}
+    const allLabel=document.createElement('label'),allInput=document.createElement('input');allInput.type='checkbox';allInput.checked=CAMPAIGN_ROLES.every(([role])=>permissions.view.includes(role));allInput.dataset.permissionAll='true';allLabel.append(allInput,document.createTextNode('Todos os perfis'));accessOptions.prepend(allLabel);access.append(accessTitle,accessOptions);editor.append(access);
+    const roleGrid=document.createElement('div');roleGrid.className='permission-role-grid';
+    for(const [role,label] of CAMPAIGN_ROLES){const section=document.createElement('section');section.className='permission-section';const heading=document.createElement('h3');heading.textContent='Dados visíveis · '+label;const options=document.createElement('div');options.className='permission-options';for(const [field,fieldLabel] of CAMPAIGN_FIELDS){const lab=document.createElement('label'),input=document.createElement('input');input.type='checkbox';input.checked=permissions.fields[role].includes(field);input.dataset.permissionField=field;input.dataset.permissionRole=role;lab.append(input,document.createTextNode(fieldLabel));options.append(lab)}section.append(heading,options);roleGrid.append(section)}
+    editor.append(roleGrid);const saveRow=document.createElement('div');saveRow.className='permission-save-row';const save=document.createElement('button');save.type='button';save.className='btn';save.textContent='Salvar permissões';save.dataset.permissionSave=item.code;const hint=document.createElement('span');hint.className='permission-hint';hint.textContent='Performance/Admin sempre vê os dados completos. Os demais perfis veem apenas os campos marcados.';saveRow.append(save,hint);editor.append(saveRow);details.append(editor);row.append(details);list.append(row);
+  }
+  if(state.jsonConfigStatus==='unavailable'){const note=document.createElement('p');note.className='sub';note.setAttribute('role','status');note.textContent='A lista das campanhas existentes continua disponível. O cadastro JSON precisa da migração de campanhas no Supabase Rotina de Sucesso.';list.append(note)}else if(!list.children.length){const note=document.createElement('p');note.className='sub';note.textContent='Nenhuma campanha JSON cadastrada.';list.append(note)}
+  list.querySelectorAll('[data-permission-all]').forEach(input=>input.onchange=()=>input.closest('.json-campaign-row').querySelectorAll('[data-permission-view]').forEach(roleInput=>roleInput.checked=input.checked));
+  list.querySelectorAll('[data-permission-view]').forEach(input=>input.onchange=()=>{const row=input.closest('.json-campaign-row'),all=row.querySelector('[data-permission-all]');all.checked=[...row.querySelectorAll('[data-permission-view]')].every(x=>x.checked)});
+  list.querySelectorAll('[data-permission-save]').forEach(button=>button.onclick=()=>{const row=button.closest('.json-campaign-row'),code=button.dataset.permissionSave;const roles=[...row.querySelectorAll('[data-permission-view]')].filter(x=>x.checked).map(x=>x.dataset.permissionView);const fields={};for(const [role] of CAMPAIGN_ROLES)fields[role]=[...row.querySelectorAll(`[data-permission-role="${role}"]:checked`)].map(x=>x.dataset.permissionField);button.disabled=true;button.textContent='Salvando…';$('zipCampaignStatus').textContent='Salvando permissões da campanha…';parent.postMessage({type:'rds-campaign-json-permissions',code,permissions:{view:roles,fields}},'*')});
+  list.querySelectorAll('[data-json-visibility]').forEach(button=>button.onclick=()=>{button.disabled=true;parent.postMessage({type:'rds-campaign-json-visibility',code:button.dataset.jsonVisibility,visible:button.dataset.visible==='true'},'*')});
   list.querySelectorAll('[data-json-delete]').forEach(button=>button.onclick=()=>{if(confirm(`Excluir “${button.dataset.jsonName}” e apagar seus resultados e vínculos? Essa ação não pode ser desfeita.`))parent.postMessage({type:'rds-campaign-json-delete',code:button.dataset.jsonDelete},'*')});
 }
 
@@ -682,7 +714,8 @@ function render(){
     return;
   }
 
-  COMPONENTS.forEach(([key,name,description])=>{
+  const fieldByComponent={salesPts:'sales_pts',repPts:'rep_pts',metaPts:'meta_pts',crmPts:'crm_pts',planPts:'plan_pts'};
+  COMPONENTS.filter(([key])=>!Array.isArray(state.data.visibleFields)||state.data.visibleFields.includes(fieldByComponent[key])).forEach(([key,name,description])=>{
     const value=componentTotal(rows,key);
     const tr=document.createElement('tr');
     let extra=description;
@@ -897,48 +930,39 @@ function campaignMonths(start,end){
 const moneyBRL=value=>value==null?'Não disponível':new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(Number(value)||0);
 function renderEmissionRanking(payload){
   const root=$('emissionRanking'),rows=Array.isArray(payload.leaderboard)?payload.leaderboard:[];
-  state.adminMode=payload.adminMode===true;
-  state.selectedMonth=payload.selectedMonth||'';
-  state.selectedCampaignConfig=payload.config||null;
-  renderAdminParticipants(payload);
-  $('status').classList.add('hidden');
-  $('content').classList.add('hidden');
-  root.classList.remove('hidden');
+  state.adminMode=payload.adminMode===true;state.selectedMonth=payload.selectedMonth||'';state.selectedCampaignConfig=payload.config||null;
+  renderAdminParticipants(payload);$('status').classList.add('hidden');$('content').classList.add('hidden');root.classList.remove('hidden');
   $('selectedCampaign').textContent=`${payload.campaign?.name||'Campanha'} · ${payload.campaign?.cycle||''}`;
-  const config=payload.config||{},metric=config.metric||{},financials=config.financials||{},participantEnabled=financials.participant?.enabled!==false;
-  $('emissionRankTitle').textContent=metric.label||'Resultado da campanha';
-  const months=campaignMonths(payload.campaign?.startMonth,payload.campaign?.endMonth);
-  const select=$('emissionMonth');select.replaceChildren();
+  const config=payload.config||{},metric=config.metric||{},financials=config.financials||{},visibleFields=Array.isArray(payload.visibleFields)?payload.visibleFields:['rank','person','unit','count'];
+  $('emissionRankTitle').textContent=metric.label||'Ranking da campanha';
+  const months=campaignMonths(payload.campaign?.startMonth,payload.campaign?.endMonth),select=$('emissionMonth');select.replaceChildren();
   months.forEach(month=>{const d=new Date(Number(month.slice(0,4)),Number(month.slice(5,7))-1,1);select.add(new Option(new Intl.DateTimeFormat('pt-BR',{month:'long',year:'numeric'}).format(d),month))});
   if(months.length){if(!months.includes(state.selectedMonth))state.selectedMonth=months[0];select.value=state.selectedMonth}
   $('emissionRankPeriod').textContent=`${months.length?new Intl.DateTimeFormat('pt-BR',{month:'long',year:'numeric'}).format(new Date(Number(state.selectedMonth.slice(0,4)),Number(state.selectedMonth.slice(5,7))-1,1)):'Período'} · ${metric.supplierValue||'origem configurada'}`;
-  const selected=payload.selectedWintourUser||payload.ownWintourUser;
-  $('emissionOwnTotal').textContent=selected?`${fmt(payload.totalCount)} ${metric.unit||'unidades'}`:'Vincule seu usuário Wintour para ver seu total';
-  $('emissionSelectedFinancialValue').textContent=moneyBRL(payload.selectedFinancialValue);
-  $('emissionRankingTotalValue').textContent=moneyBRL(payload.rankingTotalValue);
-  $('emissionCampaignTotalValue').textContent=moneyBRL(payload.campaignTotalValue);
-  $('emissionSelectedFinancialValue').parentElement.classList.toggle('hidden',!participantEnabled);
-  $('emissionSelectedFinancialValue').parentElement.querySelector('small').textContent=financials.participant?.label||'Valor do participante';
-  $('emissionRankingTotalValue').parentElement.querySelector('small').textContent=financials.rankingTotal?.label||'Total do ranking';
-  $('emissionCampaignTotalValue').parentElement.querySelector('small').textContent=financials.campaignTotal?.label||'Total da campanha';
-  const podium=$('emissionPodium');podium.replaceChildren();
-  rows.slice(0,Number(config.ranking?.podium)||5).forEach(row=>{
-    const card=document.createElement('article');card.className='emission-podium-card';
-    const avatar=document.createElement('div');avatar.className='emission-avatar';avatar.textContent=initials(row.wintourUser);if(config.ranking?.showAvatars===false)avatar.classList.add('hidden');
-    const name=document.createElement('strong');name.textContent=row.wintourUser||'Sem nome';
-    const count=document.createElement('small');count.textContent=`${fmt(row.count)} ${metric.unit||'unidades'} · ${row.rank}º lugar`;
-    card.append(avatar,name,count);podium.append(card);
-  });
-  const list=$('emissionRankingList');list.replaceChildren();
-  const columns=Array.isArray(config.ranking?.columns)?config.ranking.columns:['rank','person','count'];
-  const titles={rank:'Posição',person:metric.group_label||'Emissor',count:metric.label||'Emissões',over_plus:'Over Plus'};
-  const table=document.createElement('table');table.className='emission-rank-table';
-  const head=document.createElement('thead'),headRow=document.createElement('tr');columns.forEach(key=>{if(!titles[key])return;const th=document.createElement('th');th.textContent=titles[key];headRow.append(th)});head.append(headRow);table.append(head);
-  const body=document.createElement('tbody');
-  rows.forEach(row=>{const tr=document.createElement('tr');columns.forEach(key=>{if(!titles[key])return;const td=document.createElement('td');if(key==='rank')td.textContent=`${row.rank}º`;else if(key==='person')td.textContent=row.wintourUser||'Sem nome';else if(key==='over_plus'){td.className='metric-cell';td.textContent=row.rankingValue==null?'—':Number(row.rankingValue).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})}else{td.className='metric-cell';td.textContent=`${fmt(row.count)} ${metric.unit||'unidades'}`}tr.append(td)});body.append(tr)});
-  if(!rows.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=Math.max(1,columns.length);td.className='validation-empty';td.textContent=`Nenhum ${metric.unit||'resultado'} válido encontrado neste período.`;tr.append(td);body.append(tr)}
-  table.append(body);list.append(table);
-  requestHeight();
+  const selected=payload.selectedWintourUser||payload.ownWintourUser,own=payload.ownStats||{};
+  $('emissionOwnName').textContent=selected||'Vincule seu usuário Wintour';
+  $('emissionOwnCaption').textContent=selected?'Seu resultado nesta campanha':'Peça ao administrador para vincular seu usuário à campanha.';
+  $('emissionOwnCountWrap').classList.toggle('hidden',!visibleFields.includes('own_count'));
+  $('emissionOwnRankWrap').classList.toggle('hidden',!visibleFields.includes('own_rank'));
+  $('emissionOwnGapWrap').classList.toggle('hidden',!visibleFields.includes('points_to_next'));
+  $('emissionOwnCount').textContent=own.count==null?'—':`${fmt(own.count)} pontos`;
+  $('emissionOwnRank').textContent=own.rank==null?'—':`${fmt(own.rank)}º lugar`;
+  const limit=Number(config.ranking?.limit)||10;
+  $('emissionOwnGapWrap').textContent=own.pointsToNext==null?'Posição e saldo ainda não disponíveis.':own.pointsToNext===0?'Você está na liderança.':own.insideTopTen?`Faltam ${fmt(own.pointsToNext)} pontos para ultrapassar a posição acima.`:`Faltam ${fmt(own.pointsToNext)} pontos para entrar no Top ${limit}.`;
+  const ownAvatar=$('emissionOwnAvatar');ownAvatar.replaceChildren();if(payload.ownAvatarUrl){const img=document.createElement('img');img.src=payload.ownAvatarUrl;img.alt='Avatar de '+(selected||'participante');img.onerror=()=>{ownAvatar.textContent=initials(selected||'')};ownAvatar.append(img)}else ownAvatar.textContent=initials(selected||'');
+  $('emissionSelectedFinancialValue').textContent=moneyBRL(payload.selectedFinancialValue);$('emissionRankingTotalValue').textContent=moneyBRL(payload.rankingTotalValue);$('emissionCampaignTotalValue').textContent=moneyBRL(payload.campaignTotalValue);
+  $('emissionSelectedFinancialValue').parentElement.classList.add('hidden');
+  $('emissionRankingTotalValue').parentElement.classList.toggle('hidden',!visibleFields.includes('over_plus_total'));
+  $('emissionCampaignTotalValue').parentElement.classList.toggle('hidden',!visibleFields.includes('over_agency_total'));
+  $('emissionRankingTotalValue').parentElement.querySelector('small').textContent=financials.rankingTotal?.label||'Total do ranking';$('emissionCampaignTotalValue').parentElement.querySelector('small').textContent=financials.campaignTotal?.label||'Total da campanha';
+  const podium=$('emissionPodium');podium.replaceChildren();podium.classList.toggle('hidden',!visibleFields.includes('person')||!visibleFields.includes('count')||!visibleFields.includes('rank'));
+  const podiumCount=Math.min(5,Number(config.ranking?.podium)||5);
+  rows.slice(0,podiumCount).forEach(row=>{const card=document.createElement('article');card.className='emission-podium-card';const rank=document.createElement('div');rank.className='emission-podium-rank';rank.textContent=`${row.rank||'—'}º LUGAR`;const avatar=document.createElement('div');avatar.className='emission-avatar';if(config.ranking?.showAvatars!==false&&row.avatarUrl){const img=document.createElement('img');img.src=row.avatarUrl;img.alt='Avatar de '+(row.wintourUser||'participante');img.onerror=()=>{avatar.textContent=initials(row.wintourUser)};avatar.append(img)}else avatar.textContent=initials(row.wintourUser);const name=document.createElement('strong');name.textContent=row.wintourUser||'Sem nome';const count=document.createElement('small');count.textContent=`${fmt(row.count)} ${metric.unit||'pontos'}`;card.append(rank,avatar,name,count);podium.append(card)});
+  const list=$('emissionRankingList');list.replaceChildren();const columns=['rank','person','unit','count'].filter(key=>visibleFields.includes(key));
+  const titles={rank:'Posição',person:metric.groupLabel||'Emissor',unit:'Unidade',count:'Pontos'};const table=document.createElement('table');table.className='emission-rank-table';const head=document.createElement('thead'),headRow=document.createElement('tr');columns.forEach(key=>{const th=document.createElement('th');th.textContent=titles[key];headRow.append(th)});head.append(headRow);table.append(head);const body=document.createElement('tbody');
+  rows.slice(podiumCount).forEach(row=>{const tr=document.createElement('tr');columns.forEach(key=>{const td=document.createElement('td');if(key==='rank')td.textContent=`${row.rank}º`;else if(key==='person')td.textContent=row.wintourUser||'Sem nome';else if(key==='unit')td.textContent=row.unit||'Unidade não informada';else{td.className='metric-cell';td.textContent=`${fmt(row.count)} ${metric.unit||'pontos'}`}tr.append(td)});body.append(tr)});
+  if(rows.length<=podiumCount){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=Math.max(1,columns.length);td.className='validation-empty';td.textContent=rows.length?'Ainda não há participantes nas posições seguintes.':'Nenhum resultado válido encontrado neste período.';tr.append(td);body.append(tr)}
+  table.append(body);list.append(table);$('emissionListTitle').textContent=rows.length>podiumCount?`Posições ${podiumCount+1} a ${Math.min(limit,rows.length)}`:'Próximas posições';requestHeight();
 }
 function renderAdminParticipants(payload){
   const viewer=$('adminViewer');
@@ -967,24 +991,26 @@ function renderAdminParticipants(payload){
 }
 
 let pendingCampaignConfig=null;
-async function readCampaignFile(file){
- const readWithReader=()=>new Promise((resolve,reject)=>{
-  const reader=new FileReader();
-  reader.onload=()=>resolve(String(reader.result??''));
-  reader.onerror=()=>reject(new Error('Leitura pelo navegador falhou.'));
-  reader.onabort=()=>reject(new Error('Leitura cancelada.'));
-  try{reader.readAsText(file,'UTF-8')}catch(error){reject(error)}
- });
- try{return await readWithReader()}catch(readerError){
-  if(typeof file.text==='function')try{return await file.text()}catch(_){ }
-  throw new Error('Não foi possível ler “'+file.name+'”. Salve o JSON no dispositivo e selecione-o novamente.');
+function validateCampaignConfig(config){if(!config||Array.isArray(config)||config.schema!=='rotina-sucesso.campaign.v1'||!/^[-a-z0-9_]{3,80}$/i.test(config.code||'')||!config.name||!config.cycle||!config.metric)throw Error('campaign.json inválido ou fora do padrão de campanha V1.');return config}
+async function readCampaignZip(file){
+ if(!file||file.size>4194304)throw Error('O ZIP deve ter até 4 MB.');
+ const bytes=await file.arrayBuffer(),view=new DataView(bytes),u16=o=>view.getUint16(o,true),u32=o=>view.getUint32(o,true);let eocd=-1;
+ for(let i=bytes.byteLength-22;i>=Math.max(0,bytes.byteLength-65557);i--)if(u32(i)===0x06054b50){eocd=i;break}
+ if(eocd<0)throw Error('O arquivo não é um ZIP válido.');const entries=u16(eocd+10),directoryOffset=u32(eocd+16);if(entries>10)throw Error('O pacote deve conter no máximo 10 arquivos.');
+ const allowed=new Set(['campaign.json','README.txt']),files=new Map();let pos=directoryOffset,total=0;
+ for(let i=0;i<entries;i++){
+  if(u32(pos)!==0x02014b50)throw Error('Estrutura central do ZIP inválida.');const flags=u16(pos+8),method=u16(pos+10),compressedSize=u32(pos+20),plainSize=u32(pos+24),nameLength=u16(pos+28),extraLength=u16(pos+30),commentLength=u16(pos+32),localOffset=u32(pos+42);
+  const name=new TextDecoder('utf-8',{fatal:true}).decode(new Uint8Array(bytes,pos+46,nameLength));pos+=46+nameLength+extraLength+commentLength;
+  if(name.endsWith('/'))continue;if(!allowed.has(name)||name.includes('..')||name.includes('\\')||name.startsWith('/'))throw Error('O ZIP pode conter somente campaign.json e arquivos auxiliares permitidos na raiz.');if(files.has(name))throw Error('O ZIP contém arquivo duplicado: '+name);
+  if(flags&1)throw Error('O ZIP está protegido por senha. Remova a senha e tente novamente.');if(![0,8].includes(method))throw Error('O método de compactação do ZIP não é compatível.');if(plainSize>262144||(total+=plainSize)>524288)throw Error('O conteúdo descompactado ultrapassa o limite permitido.');
+  if(u32(localOffset)!==0x04034b50)throw Error('Arquivo interno do ZIP inválido.');const start=localOffset+30+u16(localOffset+26)+u16(localOffset+28);if(start+compressedSize>bytes.byteLength)throw Error('Arquivo incompleto dentro do ZIP.');let content=new Uint8Array(bytes,start,compressedSize);
+  if(method===8){if(typeof DecompressionStream!=='function')throw Error('Este navegador não consegue descompactar este ZIP. Atualize o Safari e tente novamente.');try{const stream=new Blob([content]).stream().pipeThrough(new DecompressionStream('deflate-raw'));content=new Uint8Array(await new Response(stream).arrayBuffer())}catch(_){throw Error('Não foi possível descompactar o ZIP. Gere novamente o pacote e tente importar.')}}
+  if(content.byteLength!==plainSize)throw Error('Tamanho de arquivo inconsistente no ZIP.');files.set(name,new TextDecoder('utf-8',{fatal:true}).decode(content));
  }
+ const text=files.get('campaign.json');if(!text)throw Error('O ZIP precisa conter campaign.json na raiz.');return validateCampaignConfig(JSON.parse(text));
 }
-function validateCampaignConfig(config){if(!config||Array.isArray(config)||config.schema!=='rotina-sucesso.campaign.v1'||!/^[-a-z0-9_]{3,80}$/i.test(config.code||'')||!config.name||!config.cycle||!config.metric)throw Error('JSON de campanha inválido ou fora do padrão V1.');return config}
-function updateCampaignConfigText(text,label){try{const config=validateCampaignConfig(JSON.parse(text));pendingCampaignConfig=config;$('jsonCampaignImport').disabled=false;$('jsonCampaignStatus').textContent=label+' · pronto para incluir “'+config.name+'”.'}catch(error){pendingCampaignConfig=null;$('jsonCampaignImport').disabled=true;$('jsonCampaignStatus').textContent=error instanceof SyntaxError?'O texto colado ainda não forma um JSON válido.':error.message}}
-$('jsonCampaignFile')?.addEventListener('change',async e=>{const file=e.target.files?.[0];pendingCampaignConfig=null;$('jsonCampaignImport').disabled=true;if(!file){$('jsonCampaignStatus').textContent='Nenhum arquivo selecionado.';return}const selectedName=file.name;$('jsonCampaignPaste').value='';$('jsonCampaignPaste').classList.add('hidden');$('jsonCampaignPasteLabel').classList.add('hidden');$('jsonCampaignStatus').textContent='Selecionado: '+selectedName+' · lendo arquivo…';try{if(file.size>262144)throw Error('O JSON ultrapassa 256 KB.');const config=validateCampaignConfig(JSON.parse(await readCampaignFile(file)));pendingCampaignConfig=config;$('jsonCampaignStatus').textContent='Selecionado: '+selectedName+' · pronto para incluir “'+config.name+'”.';$('jsonCampaignImport').disabled=false}catch(err){$('jsonCampaignPasteLabel').classList.remove('hidden');$('jsonCampaignPaste').classList.remove('hidden');$('jsonCampaignStatus').textContent='O navegador não conseguiu ler “'+selectedName+'”. Cole o conteúdo do JSON no campo abaixo para continuar.';requestHeight()}});
-$('jsonCampaignPaste')?.addEventListener('input',e=>updateCampaignConfigText(e.target.value,'JSON colado'));
-$('jsonCampaignImport')?.addEventListener('click',()=>{if(!state.isAdmin||!pendingCampaignConfig)return;$('jsonCampaignImport').disabled=true;$('jsonCampaignStatus').textContent='Salvando campanha…';parent.postMessage({type:'rds-campaign-json-save',config:pendingCampaignConfig},'*')});
+$('zipCampaignFile')?.addEventListener('change',async e=>{const file=e.target.files?.[0];pendingCampaignConfig=null;$('zipCampaignImport').disabled=true;if(!file){$('zipCampaignStatus').textContent='Nenhum pacote selecionado.';return}const name=file.name;$('zipCampaignStatus').textContent='Selecionado: '+name+' · conferindo o pacote…';try{if(!name.toLowerCase().endsWith('.zip'))throw Error('Selecione um arquivo .zip.');const config=await readCampaignZip(file);pendingCampaignConfig=config;$('zipCampaignStatus').textContent='Selecionado: '+name+' · pronto para incluir “'+config.name+'”.';$('zipCampaignImport').disabled=false}catch(error){$('zipCampaignStatus').textContent=error instanceof SyntaxError?'campaign.json não contém um JSON válido.':(error.message||'Não foi possível ler o pacote ZIP.')}requestHeight()});
+$('zipCampaignImport')?.addEventListener('click',()=>{if(!state.isAdmin||!pendingCampaignConfig)return;$('zipCampaignImport').disabled=true;$('zipCampaignStatus').textContent='Salvando configuração da campanha…';parent.postMessage({type:'rds-campaign-zip-save',config:pendingCampaignConfig},'*')});
 
 window.addEventListener('message',e=>{
   if(e.source!==parent)return;
@@ -1004,9 +1030,10 @@ window.addEventListener('message',e=>{
     renderJsonCampaignManager();
   }
 
-  if(e.data?.type==='rds-campaign-json-save-result'){const p=e.data.payload||{};$('jsonCampaignStatus').textContent=p.ok?'Campanha JSON incluída e visível.':(p.message||'Não foi possível salvar a campanha.');$('jsonCampaignImport').disabled=!!pendingCampaignConfig;if(p.ok){pendingCampaignConfig=null;$('jsonCampaignFile').value='';$('jsonCampaignPaste').value='';$('jsonCampaignPaste').classList.add('hidden');$('jsonCampaignPasteLabel').classList.add('hidden');$('jsonCampaignImport').disabled=true}}
-  if(e.data?.type==='rds-campaign-json-visibility-result'){const p=e.data.payload||{};$('jsonCampaignStatus').textContent=p.ok?'Visibilidade da campanha atualizada.':(p.message||'Não foi possível alterar a visibilidade.')}
-  if(e.data?.type==='rds-campaign-json-delete-result'){const p=e.data.payload||{};$('jsonCampaignStatus').textContent=p.ok?'Campanha e dados relacionados excluídos.':(p.message||'Não foi possível excluir a campanha.')}
+  if(e.data?.type==='rds-campaign-zip-save-result'){const p=e.data.payload||{};$('zipCampaignStatus').textContent=p.ok?'Campanha importada pelo ZIP e salva.':(p.message||'Não foi possível salvar a campanha.');$('zipCampaignImport').disabled=!!pendingCampaignConfig;if(p.ok){pendingCampaignConfig=null;$('zipCampaignFile').value='';$('zipCampaignImport').disabled=true}}
+  if(e.data?.type==='rds-campaign-json-visibility-result'){const p=e.data.payload||{};$('zipCampaignStatus').textContent=p.ok?'Visibilidade da campanha atualizada.':(p.message||'Não foi possível alterar a visibilidade.');renderJsonCampaignManager()}
+  if(e.data?.type==='rds-campaign-json-permissions-result'){const p=e.data.payload||{};$('zipCampaignStatus').textContent=p.ok?'Permissões da campanha atualizadas.':(p.message||'Não foi possível salvar as permissões.');renderJsonCampaignManager()}
+  if(e.data?.type==='rds-campaign-json-delete-result'){const p=e.data.payload||{};$('zipCampaignStatus').textContent=p.ok?'Campanha e dados relacionados excluídos.':(p.message||'Não foi possível excluir a campanha.')}
 
   if(e.data?.type==='rds-campaign-list'){
     const p=e.data.payload||{};
@@ -1051,12 +1078,12 @@ window.addEventListener('message',e=>{
       return;
     }
     if(p.status==='configuration_required'){
-      setStatus('Atualize o JSON desta campanha.','A configuração salva ainda não define fornecedor, atribuição, exclusões e componentes financeiros. Reimporte o JSON atualizado da campanha para gerar a consulta.','Configuração incompleta');
+      setStatus('Atualize o JSON desta campanha.','A configuração importada ainda não define fornecedor, atribuição, exclusões e componentes financeiros. Reimporte o ZIP atualizado da campanha para gerar a consulta.','Configuração incompleta');
       return;
     }
     if(p.status==='no_results'){
       const name=p.campaign?.name||'Esta campanha';
-      setStatus('Campanha incluída, sem resultados ainda.',`${name} foi cadastrada corretamente, mas não há resultados carregados para ${p.campaign?.cycle||'o período selecionado'}. A inclusão do JSON configura a campanha; os resultados precisam ser consultados na fonte ou carregados para esta campanha.`,'Sem resultados');
+      setStatus('Campanha incluída, sem resultados ainda.',`${name} foi cadastrada corretamente, mas não há resultados carregados para ${p.campaign?.cycle||'o período selecionado'}. A inclusão do ZIP configura a campanha; os resultados são consultados na fonte comercial para o período selecionado.`,'Sem resultados');
       return;
     }
     if(p.status==='unlinked'){

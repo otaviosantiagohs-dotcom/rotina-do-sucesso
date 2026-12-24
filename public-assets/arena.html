@@ -3002,9 +3002,9 @@ function formatCurrentDate(){
     status.classList.add('alert');
     window.__rdsShowPixelOvertake?.({module:caption,lead:event.to===0,up:{name:event.name,from:event.from,to:event.to},down:event.passed[0],passed:event.passed});
   }
-  window.__rdsResetRanking=function(owner){if(owner){Object.keys(cache).filter(k=>k.startsWith(owner+'|')).forEach(k=>delete cache[k]);save();}latestKey='';shown='';replay=true;hide();status.classList.remove('alert');statusText.textContent='Monitorando ultrapassagens';};
+  window.__rdsResetRanking=function(){latestKey='';shown='';replay=true;hide();status.classList.remove('alert');statusText.textContent='Monitorando ultrapassagens';};
   window.__rdsHideRanking=hide;
-  window.__rdsSelectRanking=function(){replay=true;hide()};
+  window.__rdsSelectRanking=function(){replay=true;hide();if(latestKey){var prior=cache[latestKey];if(prior?.event){show(prior.event,prior.caption||'Arena ao vivo');shown=latestKey+'|'+prior.event.at;replay=false;}}};
   window.__rdsRecordRanking=function(key,caption,standings,quiet=false){
     if(!Array.isArray(standings))return;
     var list=standings.map(x=>({id:String(x.id),name:String(x.name),value:Number(x.value),comp:String(x.comp||'')})).filter(x=>x.id&&Number.isFinite(x.value));
